@@ -5,6 +5,33 @@ for the upstream [Stylus](https://github.com/openstyles/stylus) release it is bu
 ships no changelog file of its own — its notes live only on GitHub Releases — so this file is
 entirely ours to maintain, newest first.
 
+## 白い熊 Stylus 2.4.10.115 — 2026-11-29
+
+Built on upstream 2.4.10. Three follow-ups to 2.4.10.113 on the same discussion site, reddit. The
+library grows from 28 styles to 29, and the behavioural fixture gains four checks.
+
+### reddit reads the same in a light-scheme browser
+
+reddit has a light and a dark set of colours and chooses between them by the browser’s colour
+scheme. The library’s black ground does not depend on that setting, so in a browser reporting the
+light scheme the page was black with the light set still inside its components: community
+descriptions in dark grey on black, pale button pills, a pale search field. A new style,
+“site: reddit.com”, gives the site its own dark colours whenever it is not already using them, and
+the page now looks the same in either scheme.
+
+### A decorative picture behind a panel no longer greys it out
+
+The library puts a mid grey behind pictures so that a dark drawing on a transparent ground stays
+visible. A sign-in panel that draws its scenery as a decorative picture laid behind its heading and
+buttons came out as a grey sheet over the whole column. A picture the page marks as decoration,
+with the panel’s boxes beside it, is now left without the grey.
+
+### A sign-in button drawn in a frame shows again
+
+A third-party sign-in button is drawn inside a frame, with an invisible box over it that catches
+the click. The library took that box for an icon button and painted it grey, hiding the button
+underneath. It is now left transparent.
+
 ## 白い熊 Stylus 2.4.10.113 — 2026-11-29
 
 Built on upstream 2.4.10. One page report: a discussion site’s top bar was black but for its
