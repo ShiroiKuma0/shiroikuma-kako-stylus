@@ -716,6 +716,13 @@ __SHEETS__
   <div class="tbar"><div><button>+</button></div><div id="tbGap"><div id="tbGapIn"><div id="tbGapDeep"
     ><a href="/d">a disclaimer</a></div></div></div
     ><div><button>model</button></div></div>
+  <!-- a decorative picture written first among the boxes it lies behind; and one beside a label -->
+  <div class="panel"><img aria-hidden="true" alt="" id="bdImg" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="
+    ><p>Join</p><div><button>Continue</button></div></div>
+  <span><img aria-hidden="true" alt="" id="bdNot" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="> a label</span>
+  <!-- a sign-in frame with its click catcher laid over it; and a close button beside a frame -->
+  <div><iframe srcdoc="x"></iframe><div role="button" id="g-1-overlay"></div></div>
+  <div><iframe srcdoc="x"></iframe><button id="frClose"></button></div>
   <div class="tbar"><div><button>+</button></div><div id="tbNot"><div>beside one control</div></div
     ><p>words</p></div>
   <!-- a window that takes files: its drop zone is laid across it last, holding an outline and a
@@ -1536,6 +1543,16 @@ t('...but what that box holds in turn is content and keeps its ground',
   g('tbGapDeep').backgroundColor, g('tbGapDeep').backgroundColor === BLACK);
 t('...and the same box beside one control only keeps its ground', g('tbNot').backgroundColor,
   g('tbNot').backgroundColor === BLACK);
+
+// --- a backdrop picture, and a frame's click catcher -----------------------
+t('a decorative picture among blocks is a backdrop and takes no grey', g('bdImg').backgroundColor,
+  g('bdImg').backgroundColor === CLEAR);
+t('...but a decorative icon beside its label keeps the grey', g('bdNot').backgroundColor,
+  g('bdNot').backgroundColor === 'rgb(128, 128, 128)');
+t("an empty control over a frame, named an overlay, is the frame's click catcher",
+  g('g-1-overlay').backgroundColor, g('g-1-overlay').backgroundColor === CLEAR);
+t('...but an empty close button beside a frame keeps the grey', g('frClose').backgroundColor,
+  g('frClose').backgroundColor === 'rgb(128, 128, 128)');
 
 // --- the twenty-first layer: a drop zone's frame ---------------------------
 t("a drop zone laid last across a window, holding nothing two levels down, is transparent",

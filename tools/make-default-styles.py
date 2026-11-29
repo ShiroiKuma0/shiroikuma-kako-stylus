@@ -372,6 +372,9 @@ TOKENS_ADBL_LINE = ["--adbl-divider", "--adbl-border-default", "--adbl-outline",
 TOKENS_ADBL_BAND = [("--adbl-solid-hover", "#304864"), ("--adbl-solid-pressed", "#304864"),
                     ("--adbl-simple-hover", "#304864"), ("--adbl-simple-pressed", "#4a6687")]
 
+SITE_TOKENS_REDDIT = json.load(open(os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "site-tokens", "reddit-dark.json"), encoding="utf-8"))
+
 # --- exclusion globs -------------------------------------------------------
 # The leading `*.` makes the subdomain optional, so one pattern covers both the
 # bare host and any subdomain.  See buildOverrideRe() in
@@ -1511,6 +1514,30 @@ TOOLBAR_GAP_SEL = "%s + div%s:not(:has(%s)):has(> :only-child):has(+ %s, + * %s)
 # unchanged: the gap holds exactly one box, and that box is laid in the row of controls as the
 # gap is, so its ground is not the design either.  One level, and a `div` only — what the
 # centring box holds in turn is the content, and keeps its ground.
+# ⚠ A decorative image among blocks is a backdrop (see `ui: image-ground`).  The sibling test is
+# the card link's: an icon beside its label has inline neighbours, a backdrop has the boxes it
+# lies behind.  (1,1,1), over the grey at (1,0,1).
+BACKDROP_IMG_SEL = 'img[aria-hidden="true"]%s:has(%s)' % (
+    NEVER, ", ".join("~ " + b for b in ["div", "p", "section", "h1", "h2", "h3", "h4", "h5", "h6",
+                                        "ul", "ol", "form"]))
+# ⚠ An empty control laid over a frame is the frame's click catcher.  A third-party sign-in
+# button is a cross-origin `<iframe>` drawing the button, and — so the host page can hear the
+# click — an empty `role="button"` box of the same size laid over it, which names itself:
+#
+#     div                                     position: relative
+#       iframe                                the button, drawn by the provider
+#       div#…-overlay[role=button]            position: absolute; inset: 0 — empty, transparent
+#
+# An empty control's background picture is its label, so `ui: controls` gave it the mid grey
+# that keeps a black glyph legible — here a grey pill with nothing on it, over a button that was
+# perfectly drawn underneath.  The named-overlay rule could not help: it stands aside from
+# controls precisely so that it cannot outrank that grey.  All three facts together are narrow
+# enough to say otherwise — empty, directly after a frame, and calling itself an overlay (in the
+# id as often as in the class): the label is the frame.  A close button beside an ad frame is an
+# empty control after a frame too, and keeps its grey, not being named an overlay.  Doubled
+# guard, over the grey at (1,4,x).
+FRAME_CATCHER_SEL = 'iframe + :is(button, [role="button"])%s%s:empty:is(%s)' % (
+    NEVER, NEVER, ', '.join('[%s*="overlay" i]' % a for a in ("id", "class")))
 TOOLBAR_GAP_INNER_SEL = "%s > div:only-child%s" % (TOOLBAR_GAP_SEL, SURFACE)
 # ⚠ A rich-text field is a field, and its placeholder is often not inside it.  An editable box
 # (`contenteditable`, as every rich editor — ProseMirror, Lexical, Slate, a webmail's compose
@@ -1985,6 +2012,15 @@ styles = [
           rule(guarded(["img", "picture", "object", "embed"], per_line=2),
                "background-color: #808080",
                "filter: none")
+          + "\n/* ⚠ A decorative picture laid behind the boxes beside it is a backdrop, not a picture\n"
+            "   to make legible. A sign-in panel draws its scenery as a transparent PNG, absolute\n"
+            "   across the whole panel, written first, with the heading and the buttons after it:\n"
+            "   the grey meant for the picture's own ink became a mid-grey sheet over the column.\n"
+            "   The page says both halves itself: aria-hidden — a reader loses nothing by not\n"
+            "   perceiving it — and blocks for siblings, which a backdrop has and an icon beside\n"
+            "   its label (a span, a text node) never does. Transparent, it shows the black of\n"
+            "   the box it lies in, which is what the site's own dark theme puts there. */\n"
+          + rule(BACKDROP_IMG_SEL, "background-color: transparent")
           + "\n/* A wordmark drawn as inline SVG is a picture as an <img> one is, and as likely to\n"
             "   be dark: a bookshop's logo fills its letters with a hard-coded #212325, visible\n"
             "   only while its header stayed white. `svg` is otherwise an icon here, drawn in the\n"
@@ -2376,6 +2412,13 @@ styles = [
             "   and that box, painted, covered the wordmark on one side and the account buttons\n"
             "   on the other. The one box a gap holds is laid in the row as the gap is. */\n"
           + rule(TOOLBAR_GAP_INNER_SEL, "background-color: transparent")
+          + "\n/* ⚠ An empty control laid over a frame is the frame's click catcher. A third-party\n"
+            "   sign-in button is a cross-origin <iframe> with an empty role=button box over it to\n"
+            "   hear the click; read as an icon button it took the mid grey and hid the button\n"
+            "   drawn underneath. Empty, directly after a frame and naming itself an overlay: the\n"
+            "   label is the frame. A close button beside an ad frame is not so named and keeps\n"
+            "   its grey. */\n"
+          + rule(FRAME_CATCHER_SEL, "background-color: transparent", "background-image: none")
           + "\n/* ⚠ The fifteenth layer: the box a corner ribbon is clipped by. A diagonal\n"
             "   \"free delivery\" band is a long strip rotated 45° inside a span that clips it,\n"
             "   and that span is absolutely positioned over the photo at the size of the picture.\n"
@@ -2661,6 +2704,28 @@ styles = [
     style("site: sumo.or.jp",
           rule(".kuro" + NEVER + NEVER, "background-color: %s" % YELLOW),
           domains=["sumo.or.jp"]),
+    # ⚠ A site with a dark theme of its own that it will not use.  This one swaps about 210 colour
+    # tokens between a light and a dark set, and which set applies is decided by the BROWSER's
+    # colour scheme (`@media (prefers-color-scheme: dark)`) or by a class the account setting puts
+    # on <html> — neither of which our black ground consults.  Nearly everything it draws is in a
+    # sealed root reading those tokens, so in a light-scheme browser the blankets blackened the
+    # hosts and the light set stayed inside them: dark grey descriptions on black, light grey
+    # pills, a pale search field.  Moving the inks used alone, as `ui: design tokens` does
+    # elsewhere, runs straight into the pairs — the search field's ink is the ordinary text token
+    # on a secondary ground that is also half of every secondary button — so the lever is the
+    # site's own: hand it the dark set, whole, wherever it is not already using it.  The values
+    # are the site's, extracted from its stylesheet into tools/site-tokens/ (only those that
+    # differ from the light set); the themed tokens are redeclared on every element carrying a
+    # theme class, so they are set on each of those and not on <html> alone.  When the site
+    # renames a token the new one simply stays light until the set is extracted again.
+    style("site: reddit.com",
+          rule(":root:not(.theme-dark)" + NEVER, "color-scheme: dark",
+               *["%s: %s" % kv for kv in sorted(SITE_TOKENS_REDDIT["root"].items())])
+          + "\n"
+          + rule(wrap([":root:not(.theme-dark):is(.theme-beta, .theme-rpl)" + NEVER,
+                       ":root:not(.theme-dark) :is(.theme-beta, .theme-rpl)" + NEVER], 1),
+                 *["%s: %s" % kv for kv in sorted(SITE_TOKENS_REDDIT["themed"].items())]),
+          domains=["reddit.com"]),
     style("site: nikkansports.com",
           rule(wrap(EVERY), "font-size: 30px") + "\n" + rule("h1", "font-size: 40px"),
           domains=["nikkansports.com"]),
