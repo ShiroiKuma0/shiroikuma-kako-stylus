@@ -713,7 +713,8 @@ __SHEETS__
   <div contenteditable="false" id="edOff">an island, not a field</div>
   <!-- a toolbar's gap: one box across the row between two clusters of controls; and a box
        beside a single control, in a row that is not a toolbar -->
-  <div class="tbar"><div><button>+</button></div><div id="tbGap"><div><a href="/d">a disclaimer</a></div></div
+  <div class="tbar"><div><button>+</button></div><div id="tbGap"><div id="tbGapIn"><div id="tbGapDeep"
+    ><a href="/d">a disclaimer</a></div></div></div
     ><div><button>model</button></div></div>
   <div class="tbar"><div><button>+</button></div><div id="tbNot"><div>beside one control</div></div
     ><p>words</p></div>
@@ -1529,6 +1530,10 @@ t('...but contenteditable=false is no field and keeps its ground', g('edOff').ba
 // --- the twentieth layer: the gap in a toolbar -----------------------------
 t('one box between two clusters of controls is a gap in the toolbar', g('tbGap').backgroundColor,
   g('tbGap').backgroundColor === CLEAR);
+t("...and so is the gap's only child, the centring box laid across the row",
+  g('tbGapIn').backgroundColor, g('tbGapIn').backgroundColor === CLEAR);
+t('...but what that box holds in turn is content and keeps its ground',
+  g('tbGapDeep').backgroundColor, g('tbGapDeep').backgroundColor === BLACK);
 t('...and the same box beside one control only keeps its ground', g('tbNot').backgroundColor,
   g('tbNot').backgroundColor === BLACK);
 

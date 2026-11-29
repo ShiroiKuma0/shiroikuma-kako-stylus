@@ -1492,6 +1492,26 @@ BACKDROP_CONTENT_SEL = ",\n".join([
 TOOLBAR_GAP_SEL = "%s + div%s:not(:has(%s)):has(> :only-child):has(+ %s, + * %s)" % (
     ":is(%s, *:has(%s))" % (CONTROL_KINDS, CONTROL_KINDS), SURFACE, CONTROL_KINDS,
     CONTROL_KINDS, CONTROL_KINDS)
+# ⚠ And the sheet is as often the gap's only CHILD as the gap itself.  A discussion site's wide
+# header is three boxes — the wordmark, a `flex: 1` box, the account buttons — and the middle one
+# is in flow and harmless; what it holds is the layer:
+#
+#     nav.flex
+#       div > a (wordmark)                    the left cluster
+#       div.flex-1                            the gap, in flow, 1331x56
+#         div                                 position: absolute; left: 0; width: 100%; 1688x40,
+#           div > (the search field)          click-through — only above a width breakpoint
+#       div > a, a, button                    the right cluster
+#
+# The search field is drawn in a sealed root, so the gap "holds no control" as far as a selector
+# can see and the rule above clears it — and the box inside, positioned, went on painting over
+# the static clusters on both sides: wordmark, sign-in pills and menu button all gone, the search
+# field alone left in a black bar.  Only at a wide window, the centring being a breakpoint's
+# doing, which is why a narrower test showed a healthy header.  The premise carries down
+# unchanged: the gap holds exactly one box, and that box is laid in the row of controls as the
+# gap is, so its ground is not the design either.  One level, and a `div` only — what the
+# centring box holds in turn is the content, and keeps its ground.
+TOOLBAR_GAP_INNER_SEL = "%s > div:only-child%s" % (TOOLBAR_GAP_SEL, SURFACE)
 # ⚠ A rich-text field is a field, and its placeholder is often not inside it.  An editable box
 # (`contenteditable`, as every rich editor — ProseMirror, Lexical, Slate, a webmail's compose
 # body — is) has no `::placeholder` to style: the editor draws its own hint, and a chat app's
@@ -2351,6 +2371,11 @@ styles = [
             "   lying BETWEEN two siblings that hold a control, is a gap in the toolbar; between,\n"
             "   so a sticky header merely beside a control keeps its ground. */\n"
           + rule(TOOLBAR_GAP_SEL, "background-color: transparent")
+          + "\n/* ⚠ ...and the gap's only child. A wide header centres its search field with a box\n"
+            "   laid across the whole row INSIDE the gap — absolute, full width, click-through —\n"
+            "   and that box, painted, covered the wordmark on one side and the account buttons\n"
+            "   on the other. The one box a gap holds is laid in the row as the gap is. */\n"
+          + rule(TOOLBAR_GAP_INNER_SEL, "background-color: transparent")
           + "\n/* ⚠ The fifteenth layer: the box a corner ribbon is clipped by. A diagonal\n"
             "   \"free delivery\" band is a long strip rotated 45° inside a span that clips it,\n"
             "   and that span is absolutely positioned over the photo at the size of the picture.\n"
