@@ -5,6 +5,19 @@ for the upstream [Stylus](https://github.com/openstyles/stylus) release it is bu
 ships no changelog file of its own — its notes live only on GitHub Releases — so this file is
 entirely ours to maintain, newest first.
 
+## 白い熊 Stylus 2.4.10.113 — 2026-11-29
+
+Built on upstream 2.4.10. One page report: a discussion site’s top bar was black but for its
+search field. The behavioural fixture grows from 271 checks to 273.
+
+### A wide header keeps its logo and its buttons
+
+Some sites centre the search field in their header with an invisible box laid across the whole
+row. The library painted that box black, and it covered everything else in the bar — the site’s
+logo on the left, the sign-in or account buttons and the menu on the right. It happened only in
+a wide window, where the site switches to that layout; a narrower window was unaffected. The box
+is now left transparent, and the bar shows everything in it again.
+
 ## 白い熊 Stylus 2.4.10.111 — 2026-11-26
 
 Built on upstream 2.4.10. One page report: a publisher’s catalogue showed every book as an empty
