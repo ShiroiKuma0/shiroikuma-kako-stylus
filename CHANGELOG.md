@@ -5,6 +5,29 @@ for the upstream [Stylus](https://github.com/openstyles/stylus) release it is bu
 ships no changelog file of its own — its notes live only on GitHub Releases — so this file is
 entirely ours to maintain, newest first.
 
+## 白い熊 Stylus 2.4.10.117 — 2026-12-02
+
+Built on upstream 2.4.10. One page report: on a technology magazine, a black strip ran down the
+article and hid the first letters of every line. The behavioural fixture grows from 278 checks to
+281.
+
+### A bar that follows you down an article no longer hides the text
+
+A bar of buttons that stays in view while an article scrolls — jump links, like, follow — is held
+in an invisible column as tall as the article. One magazine lays that column across the start of
+the text and moves the bar itself out into the margin. The library painted the column black, so
+the first four letters of every line were gone from the top of the article to the bottom. Such a
+column, a side element holding nothing but the one bar, is now left unpainted; the bar keeps its
+black ground.
+
+### A page looks the same with and without advertisements
+
+An advertising script often attaches its frame to the very root of a page. An older rule took
+that for a picture frame around the whole document and stopped painting many boxes on such a
+page, while the same page with advertisements blocked was painted in full. That is why the strip
+above showed in a browser that blocks advertisements and not in one that loads them. The root of
+a page is no longer taken for a picture frame.
+
 ## 白い熊 Stylus 2.4.10.115 — 2026-11-29
 
 Built on upstream 2.4.10. Three follow-ups to 2.4.10.113 on the same discussion site, reddit. The
