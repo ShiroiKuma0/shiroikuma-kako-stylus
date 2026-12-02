@@ -1170,8 +1170,35 @@ SURFACE = NEVER + NOT_MARK_OR_SAMPLE + NOT_TRANSCRIPTION
 # rule gives.  Controls keep the ground `ui: controls` gives them, media the grey, a value bar its
 # reading (a track holds one empty box and would match), and a mark or a colour sample its own
 # paint — SURFACE, as everywhere a ground is touched.
-FRAME_LAYER_SEL = "%s:not(body) *%s%s%s%s:has(> %s:only-child)" % (
+#
+# ⚠ <html> is not a frame either.  An ad or consent script appends its <iframe> or tracking <img>
+# straight to the root element, and `:not(body)` let <html> pass for a picture's frame — on such a
+# page every single-box wrapper in the document was unpainted, and on the same page with the ads
+# blocked none was.  That is how the sticky track below hid from every test run and showed only in
+# 白い熊's own browser.
+FRAME_LAYER_SEL = "%s:not(body, html) *%s%s%s%s:has(> %s:only-child)" % (
     MEDIA_PARENT, SURFACE, NOT_MEDIA, NOT_CONTROLS, NOT_VALUE_BAR, IS_SHELL_BOX)
+# ⚠ A sticky bar's track is not a surface.  `position: sticky` only sticks inside its parent, so
+# a share/jump-links bar that follows the reader down an article is written as an <aside> the
+# full height of the article holding one box — the bar — and nothing else:
+#
+#     article                                 display: grid
+#       aside                                 grid-area: article; max-width: 2.5rem; z-index: 31;
+#                                             pointer-events: none — 40px x 5000px, over the text
+#         div                                 position: sticky; transform: translateX(-80px)
+#       section                               grid-area: article — the text
+#
+# The track shares the text column's grid area and the bar is moved out into the margin with a
+# transform, so the track itself lies across the first 40px of every line of the article — and
+# `bg all` or `bg blocks`, either alone, made it a black strip down the whole text, the first
+# four letters of each line gone.  CSS cannot select on `position: sticky` or on a grid area, so
+# the structure carries it, and it is the wrapper chain's premise outside a frame: an <aside>
+# whose whole content is one box has nothing of its own to make legible; the box does, and the
+# bar keeps its ground.  <aside> is what keeps it narrow — the element says "beside the content",
+# and one holding a single box is the frame that box is placed by.  Cost: a floating aside panel
+# written as one wrapper box shows the page through its own padding, the box inside still painted.
+STICKY_TRACK_SEL = "aside%s%s%s:has(> %s:only-child)" % (
+    SURFACE, NOT_CONTROLS, NOT_VALUE_BAR, IS_SHELL_BOX)
 # ⚠ ...and a layer inside that layer is still a layer.  The rule above reaches only DIRECT children
 # of the player, and the transport bar a broadcaster mounts ON HOVER is a grandchild: the control
 # layer holds it, and it is itself `position: absolute` at the full size of the player — 1025x577
@@ -2283,6 +2310,12 @@ styles = [
             "   left alone, and that is what spares the badge row: the play pill and the duration\n"
             "   pill sit on a box holding both, which keeps its ground and its legibility. */\n"
           + rule(FRAME_LAYER_SEL, "background-color: transparent")
+          + "\n/* ⚠ A sticky bar's track is not a surface. A bar that follows the reader down an\n"
+            "   article sticks inside an <aside> as tall as the article holding nothing but the\n"
+            "   bar; the track shares the text column and painted it was a black strip over the\n"
+            "   first letters of every line. An aside whose whole content is one box is the frame\n"
+            "   that box is placed by. */\n"
+          + rule(STICKY_TRACK_SEL, "background-color: transparent")
           + "\n/* \u26a0 The tenth kind of layer: a layer inside the layer, inside a player. The\n"
             "   player rule above reaches only DIRECT children, and the transport bar a\n"
             "   broadcaster mounts ON HOVER is a grandchild — the control layer holds it, and it\n"

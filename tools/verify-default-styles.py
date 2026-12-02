@@ -730,6 +730,8 @@ __SHEETS__
   <div class="window"><div id="dzList"><div>an entry</div></div
     ><div id="dropZone"><div></div><div id="dzRing"><div></div></div></div></div>
   <div><div id="dzAlone"><div></div><div><div></div></div></div></div>
+  <div><aside id="stTrack"><div id="stBar"><button>like</button><button>follow</button></div></aside
+    ><aside id="stPanel"><h4>Related</h4><div>a list</div></aside></div>
 <script>
 const g = id => getComputedStyle(document.getElementById(id));
 const g2 = sel => getComputedStyle(document.querySelector(sel));
@@ -1561,6 +1563,12 @@ t('...while the content before it keeps its ground', g('dzList').backgroundColor
   g('dzList').backgroundColor === BLACK);
 t('...and the same structure standing alone keeps its ground', g('dzAlone').backgroundColor,
   g('dzAlone').backgroundColor === BLACK);
+t("a sticky bar's track (an aside holding one box) is not painted", g('stTrack').backgroundColor,
+  g('stTrack').backgroundColor === CLEAR);
+t('...while the bar inside it keeps its ground', g('stBar').backgroundColor,
+  g('stBar').backgroundColor === BLACK);
+t('...and an aside holding a heading and a box keeps its ground', g('stPanel').backgroundColor,
+  g('stPanel').backgroundColor === BLACK);
 
 // --- known trade-off, reported not asserted -------------------------------
 checks.push({name: 'NOTE italic <i> keeps page font (accepted trade-off)',
