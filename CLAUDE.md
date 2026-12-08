@@ -1,8 +1,8 @@
 # CLAUDE.md — 白い熊 Stylus (`stylus@shiroikuma`)
 
 Guidance for Claude Code in this repository. It captures the fork's facts so a fresh session can
-pick up where the last one left off. For **syncing to a new upstream release**, the authoritative
-procedure is `.claude/skills/upstream-new-version`; for **building and signing**, `.claude/skills/build-xpi`.
+pick up where the last one left off. Sync, commit and release are the global skills “up”, “c” and
+“p”, with this repository's sheet `~/.claude/skills/up/repos/shiroikuma-kako-stylus.md`.
 
 ## Project
 
@@ -15,7 +15,7 @@ Firefox, MV3 for Chromium; we ship the **Firefox MV2** build only.
 This repo was first requested as a fork of `stylish-userstyles/stylish`. That repo is the **original
 XUL/XPCOM Stylish, dead since 2016** — `install.rdf` with `maxVersion 51.0`, `chrome.manifest`,
 compiled `.xpt` typelibs, no `manifest.json` anywhere. Firefox dropped XUL add-ons in 57, so it cannot
-load in 白い熊 火狐 (Firefox release 151) at all, and AMO cannot sign it. 白い熊 chose
+load in 白い熊 火狐 at all, and AMO cannot sign it. 白い熊 chose
 `openstyles/stylus` instead on 2026-08-18 — the community's continuation of the same lineage, forked
 from that same org's `stylish-chrome` after Stylish was sold to an analytics company. **Do not
 "restore" the Stylish upstream.**
@@ -24,14 +24,13 @@ from that same org's `stylish-chrome` after Stylish was sold to an analytics com
 
 | Ref | Role | Update mode |
 | --- | --- | --- |
-| `origin` | `git@github.com:ShiroiKuma0/shiroikuma-kako-stylus.git` — our fork, push here | `git push` (only on 白い熊's explicit go-ahead) |
-| `upstream` | `https://github.com/openstyles/stylus.git` — read-only; its push URL is deliberately set to `DISABLED_upstream_is_fetch_only` | `git fetch upstream` |
-| `master` | pure mirror of `upstream/master`. **Fast-forward only — never develop here, never carry our work** | `git merge --ff-only upstream/master` |
-| **`custom`** | **all fork work**, a small stack rebased onto each upstream **release tag**. This is the working branch | `git rebase --onto <newtag> <oldtag> custom` |
+| `origin` | `git@github.com:ShiroiKuma0/shiroikuma-kako-stylus.git` — our fork | pushed by “c” and “p” |
+| `upstream` | `https://github.com/openstyles/stylus.git` — fetch-only; its push address is the dummy `DISABLED` | `git fetch upstream --tags` |
+| `master` | the mirror: set to the upstream **release tag** `custom` is based on. **Never develop here, never carry our work** | advanced by “up” |
+| **`custom`** | **all fork work**, a stack rebased onto each upstream **release tag**. This is the working branch | `git rebase --onto <newtag> <oldtag> custom` |
 
-`custom` sits on upstream **release tags** (`v2.4.10`, …), not on `master`'s tip — upstream commits
-several times a week, and a release is a stable base. `master` still mirrors the tip so a sync can see
-what has landed.
+`custom` sits on upstream **release tags** (`v2.4.10`, …), not on upstream's tip — upstream commits
+several times a week, and a release is a stable base.
 
 ## ⚠ "Stylus" is three different words — only one is ours to rename
 
@@ -153,8 +152,8 @@ release title and the `.xpi` filename, so they can never disagree.
 
 - Upstream's own version literal in `src/manifest.json` / `package.json` is **never hand-edited** — a
   rebase brings the new one in, and `tools/fork.js` appends our counter at build time.
-- `BUILD_NUMBER` lives in `fork.properties`, is bumped by every build, and is **reset to 1** by
-  `/upstream-new-version`. So `2.4.10.3` reads as "our 3rd build on upstream's 2.4.10".
+- `BUILD_NUMBER` lives in `fork.properties`, is bumped by every build, and restarts at 1 on a new
+  upstream version. So `2.4.10.3` reads as "our 3rd build on upstream's 2.4.10".
 - Output: `~/tmp/shiroikuma-kako-stylus_<version>.xpi`.
 
 ## Building
@@ -208,10 +207,11 @@ becomes a dimmed `#666600`, since the house palette has no third colour.
 
 ## Changelog
 
-Upstream ships **no `CHANGELOG.md`** — its release notes live only on GitHub Releases
-(`gh release view <tag> -R openstyles/stylus`). Ours is therefore the whole file, in the
-`/publish-version` shape: our releases newest-first, each naming the upstream release it is built on,
-with the upstream notes for that release folded in.
+Upstream ships **no changelog file** — its release notes live only on GitHub Releases
+(`gh release view <tag> -R openstyles/stylus`). Ours is `CHANGELOG-shiroikuma.md`: our releases
+newest-first, each `## <version> — <date>` with `### 白い熊 Stylus` for our changes and
+`### Upstream Stylus v<X.Y.Z>` for upstream's notes. Sections older than 2.4.10.118 keep the heading
+they were written with.
 
 ## Open threads
 
@@ -241,18 +241,12 @@ cp .scratch/wiki/*.md /tmp/skwiki/ && cd /tmp/skwiki && git add -A && git commit
 `stylus@shiroikuma` went through AMO on **2026-08-19** and the ID is now permanent. Every signed
 build since has been published as a GitHub release — the Mozilla-signed unlisted `.xpi` attached to
 a tag named exactly `<upstream version>.<our build>`, no leading `v`, with the repo's default branch
-on `custom`. `2.4.10.11` was the first and `2.4.10.48` (2026-08-29) is the current latest; ten are
-published in all. **Do not maintain that count by hand** — `gh release list` is the authority, and
-an enumeration here goes stale on the next publish. Every signed build is also delivered to the
-phone at `/sdcard/tmp/` as a matter of course; see `.claude/skills/build-xpi` and
-`.claude/skills/publish-version`.
+on `custom`. `2.4.10.11` was the first; `gh release list` is the authority for what is published.
+Every signed build is also delivered to the phone at `/sdcard/tmp/` as a matter of course.
 
 ## HARD RULES
 
-- **Never `git push` without 白い熊's explicit go-ahead.** Build, let them test, and push only on
-  "Push". Rebasing rewrites `custom`, so publishing after a sync is
-  `git push --force-with-lease origin custom`; `master` is a plain fast-forward.
-- **Never `git commit --amend` on published history**, and never force-push `master`.
+- **Never `git commit --amend` on published history.**
 - **No Claude/Anthropic attribution** in commits, PRs, the README, the changelog or release notes.
   End commit messages at the last line of the body. (Global rule: `~/.claude/CLAUDE.md`.)
 - **`~/git` is outside the sandbox's write allowlist.** Reads work sandboxed; every write, build and
