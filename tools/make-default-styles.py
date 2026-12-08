@@ -1670,6 +1670,47 @@ FEEDBACK_SEL = ",\n".join(["%s %s" % (CONTROL_KINDS, FEEDBACK), "%s + %s" % (CON
 DROP_ZONE = "div%s%s:not(:has(> :not(%s))):not(:has(> * > :not(%s))):has(> * > %s)" % (
     SURFACE, NOT_CONTROLS, IS_SHELL_BOX, EMPTY_BOX, EMPTY_BOX)
 DROP_ZONE_SEL = "* ~ " + DROP_ZONE
+# ⚠ The twenty-second kind of layer: a mount point on the page.  The notification host the
+# `:empty` sweep was first written for — one box pinned over the whole viewport, `position:
+# fixed; inset: 0; z-index: 1060; pointer-events: none`, waiting for a toast — stopped being
+# empty: the site now keeps a second mount inside it, an empty box 0px high that a call banner is
+# teleported into.
+#
+#     body
+#       div#app                                the page
+#       div.toasts-host                        fixed, the whole viewport, click-through
+#         div.vue-portal-target                empty, 0px high
+#
+# One empty child is enough to take the host out of the sweep, and `bg all`, `bg div` or `bg
+# blocks` alone made it the opaque sheet over the entire site again: every pixel black, in any
+# state, signed in or not.  The feedback layer's content test is the right one — a box whose
+# whole content is empty boxes has nothing of its own to make legible — and the scope is where a
+# mount point is written: a direct child of `<body>`, beside the application's root.  A box of
+# the page's own content there holds headings, text or pictures and is not matched; a tooltip
+# appended to `<body>` holds its words in a box that is not empty.  Cost: a body-level box
+# holding only a text node and an empty box (`:has()` cannot see the text) shows the page's
+# black instead of its own, which is the same black unless it is laid over something.
+MOUNT_POINT_SEL = "body > div%s%s:not(:has(> :not(%s))):has(> %s)" % (
+    SURFACE, NOT_CONTROLS, EMPTY_BOX, EMPTY_BOX)
+# ⚠ The twenty-third kind of layer: the track a collapsible panel is placed by.  A messages
+# widget docked in the corner of a window is one box, shut down to its 56px header and growing
+# upwards when opened — and so that it can grow, it stands in a frame as tall as the window:
+#
+#     div.chat-widget-wrapper                  fixed, 376x633, z-index 100, click-through, flex
+#       div.chat-widget                        the panel, 376x56 at the bottom while shut
+#         div[role=button][aria-expanded]      its header, the control that opens it
+#         div.…__body                          display: none while shut
+#
+# The frame is transparent and click-through so the page shows above the header; `bg all`, `bg
+# div` or `bg blocks` alone made it a black box over the right half of the page, from the top of
+# the window to the panel.  It is the sticky bar's track without the `<aside>`: a box whose whole
+# content is ONE box is the frame that box is placed by.  That alone is every layout wrapper there
+# is, a fixed header's among them, so the panel has to say what it is: its FIRST child is a control
+# carrying `aria-expanded`, the markup's own word for "this box opens and shuts".  The panel keeps
+# its ground; only the frame is cleared.  Cost: the wrapper of an accordion item, or of a bar that
+# starts with its menu button, shows the page through its own padding.
+PANEL_TRACK_SEL = ('div%s%s:has(> div:only-child > :is(button, [role="button"])[aria-expanded]'
+                   ':first-child)' % (SURFACE, NOT_CONTROLS))
 # ⚠ The seventeenth kind of layer: a web component's HOST.  A design system built on custom
 # elements draws every component inside its shadow root — the dialog window, the scrim, the menu
 # panel, the button face — and leaves the host in the light DOM as a bare box the page positions.
@@ -2473,6 +2514,19 @@ styles = [
             "   alone it was an opaque sheet over an upload dialog. The feedback layer's test\n"
             "   with the emptiness two levels down; the scope is that it follows a sibling. */\n"
           + rule(DROP_ZONE_SEL, "background-color: transparent")
+          + "\n/* ⚠ The twenty-second layer: a mount point on the page. A notification host pinned\n"
+            "   over the whole viewport, click-through, is caught by the :empty sweep only while\n"
+            "   it is empty; holding one empty box for a banner to be mounted in, it was painted\n"
+            "   into an opaque sheet over the entire site. A direct child of <body> whose whole\n"
+            "   content is empty boxes has nothing of its own to make legible. */\n"
+          + rule(MOUNT_POINT_SEL, "background-color: transparent")
+          + "\n/* ⚠ The twenty-third layer: the track a collapsible panel is placed by. A messages\n"
+            "   widget docked in a corner stands in a frame as tall as the window, transparent and\n"
+            "   click-through, so that it can grow when opened; painted, the frame was a black box\n"
+            "   over half the page. A box whose whole content is one box, that box opening with a\n"
+            "   control carrying aria-expanded, is the frame the panel is placed by; the panel\n"
+            "   keeps its ground. */\n"
+          + rule(PANEL_TRACK_SEL, "background-color: transparent")
           + "\n/* ⚠ The seventeenth layer: a web component's HOST. A design system built on custom\n"
             "   elements draws each component inside its shadow root and leaves the host as a bare\n"
             "   box: Pharos parks a modal host fixed over the whole viewport at z-index 9000,\n"

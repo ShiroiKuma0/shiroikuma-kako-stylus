@@ -730,6 +730,15 @@ __SHEETS__
   <div class="window"><div id="dzList"><div>an entry</div></div
     ><div id="dropZone"><div></div><div id="dzRing"><div></div></div></div></div>
   <div><div id="dzAlone"><div></div><div><div></div></div></div></div>
+  <!-- a mount point on the page: a body-level box holding one empty box; the same box deeper in
+       the page; and a body-level box holding words -->
+  <div id="mountHost"><div></div></div>
+  <div><div id="mountDeep"><div></div></div></div>
+  <div id="mountWords"><div></div><p>a notice</p></div>
+  <!-- a collapsible panel in its track; and a box holding one box that does not open -->
+  <div><div id="ptTrack"><div id="ptPanel"><div role="button" aria-expanded="false">Messages</div
+    ><div>the list</div></div></div></div>
+  <div><div id="ptNot"><div><div role="button">Messages</div><div>the list</div></div></div></div>
   <div><aside id="stTrack"><div id="stBar"><button>like</button><button>follow</button></div></aside
     ><aside id="stPanel"><h4>Related</h4><div>a list</div></aside></div>
 <script>
@@ -1563,6 +1572,20 @@ t('...while the content before it keeps its ground', g('dzList').backgroundColor
   g('dzList').backgroundColor === BLACK);
 t('...and the same structure standing alone keeps its ground', g('dzAlone').backgroundColor,
   g('dzAlone').backgroundColor === BLACK);
+// --- the twenty-second layer: a mount point on the page --------------------
+t('a body-level box whose whole content is an empty box is transparent',
+  g('mountHost').backgroundColor, g('mountHost').backgroundColor === CLEAR);
+t('...while the same box deeper in the page keeps its ground', g('mountDeep').backgroundColor,
+  g('mountDeep').backgroundColor === BLACK);
+t('...and a body-level box holding words keeps its ground', g('mountWords').backgroundColor,
+  g('mountWords').backgroundColor === BLACK);
+// --- the twenty-third layer: a collapsible panel's track --------------------
+t("the frame around a panel that opens with an aria-expanded control is transparent",
+  g('ptTrack').backgroundColor, g('ptTrack').backgroundColor === CLEAR);
+t('...while the panel keeps its ground', g('ptPanel').backgroundColor,
+  g('ptPanel').backgroundColor === BLACK);
+t('...and a box holding one box that does not open keeps its ground', g('ptNot').backgroundColor,
+  g('ptNot').backgroundColor === BLACK);
 t("a sticky bar's track (an aside holding one box) is not painted", g('stTrack').backgroundColor,
   g('stTrack').backgroundColor === CLEAR);
 t('...while the bar inside it keeps its ground', g('stBar').backgroundColor,
