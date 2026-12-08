@@ -1,9 +1,10 @@
-# Changelog
+# Changelog — 白い熊 Stylus
 
-This file carries **both histories**: 白い熊 Stylus' releases and, folded into each one, the notes
-for the upstream [Stylus](https://github.com/openstyles/stylus) release it is built on. Upstream
-ships no changelog file of its own — its notes live only on GitHub Releases — so this file is
-entirely ours to maintain, newest first.
+Our releases, newest first. Each section is `## <version> — <date>`, with `### 白い熊 Stylus` for our
+changes and `### Upstream Stylus v<X.Y.Z>` for the notes of the upstream
+[Stylus](https://github.com/openstyles/stylus) release it newly contains. Upstream ships no
+changelog file of its own — its notes live only on GitHub Releases. Sections older than 2.4.10.118
+keep the heading they were written with, the upstream notes folded into each.
 
 ## 白い熊 Stylus 2.4.10.117 — 2026-12-02
 
