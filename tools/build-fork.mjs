@@ -108,9 +108,14 @@ fs.mkdirSync(OUT_DIR, {recursive: true});
 // the file name is the only thing visible at the moment of installing.
 const out = path.join(OUT_DIR,
   `shiroikuma-kako-stylus_${version}${SIGN ? '' : '-unsigned'}.xpi`);
-fs.copyFileSync(path.join(ARTIFACTS, packaged), out);
+// A build never overwrites an older artefact: every file in ~/tmp is a record of what was built.
+if (fs.existsSync(out)) {
+  die(`${out} exists already — a build never overwrites an older one. ` +
+      'Raise BUILD_NUMBER in fork.properties and run this again.');
+}
+fs.copyFileSync(path.join(ARTIFACTS, packaged), out, fs.constants.COPYFILE_EXCL);
 
-fs.writeFileSync(PROPS, props.replace(/^BUILD_NUMBER\s*=\s*\d+\s*$/m, `BUILD_NUMBER=${build + 1}`));
+fs.writeFileSync(PROPS, props.replace(/^BUILD_NUMBER[ \t]*=[ \t]*\d+[ \t]*$/m, `BUILD_NUMBER=${build + 1}`));
 
 console.log(`\n${SIGN ? 'SIGNED' : 'unsigned'} build ready:\n  ${out}\n` +
             `fork.properties bumped to BUILD_NUMBER=${build + 1}\n`);
