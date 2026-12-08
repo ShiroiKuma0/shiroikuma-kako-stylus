@@ -6,6 +6,30 @@ changes and `### Upstream Stylus v<X.Y.Z>` for the notes of the upstream
 changelog file of its own — its notes live only on GitHub Releases. Sections older than 2.4.10.118
 keep the heading they were written with, the upstream notes folded into each.
 
+## 2.4.10.121 — 2026-12-08
+
+### 白い熊 Stylus
+
+- **A whole site no longer turns black behind a notification layer.** A site keeps an invisible
+  layer over the entire window for the notices it may show later. The library has always left
+  such a layer unpainted while it is empty; this one now holds a single empty box for a banner,
+  and was painted into a black sheet over every page of the site. A layer placed directly on the
+  page that holds nothing but empty boxes is now left unpainted too. The behavioural fixture
+  now runs 286 checks.
+- **A messages panel docked in a corner no longer blacks out half the page.** Such a panel sits
+  in an invisible frame as tall as the window, so that it can grow when opened. The library
+  painted the frame, and a black box covered the page from the top of the window down to the
+  panel. The frame around a panel that opens and shuts is now left unpainted; the panel itself
+  keeps its black ground.
+- A build no longer overwrites an older file of the same name in `~/tmp`.
+- The changelog is now `CHANGELOG-shiroikuma.md`.
+- The fork's own sync, build and release instructions left the repository; the upstream mirror
+  branch `master` now stands on the release tag `v2.4.10`.
+
+### Upstream Stylus v2.4.10
+
+Unchanged: this release is built on the same upstream release as the one before it.
+
 ## 白い熊 Stylus 2.4.10.117 — 2026-12-02
 
 Built on upstream 2.4.10. One page report: on a technology magazine, a black strip ran down the
