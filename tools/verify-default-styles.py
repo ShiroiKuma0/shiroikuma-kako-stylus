@@ -713,7 +713,7 @@ __SHEETS__
   <div contenteditable="false" id="edOff">an island, not a field</div>
   <!-- a toolbar's gap: one box across the row between two clusters of controls; and a box
        beside a single control, in a row that is not a toolbar -->
-  <div class="tbar"><div><button>+</button></div><div id="tbGap"><div id="tbGapIn"><div id="tbGapDeep"
+  <div class="tbar"><div><button>+</button></div><div id="tbGap" class="flex-1"><div id="tbGapIn"><div id="tbGapDeep"
     ><a href="/d">a disclaimer</a></div></div></div
     ><div><button>model</button></div></div>
   <!-- a decorative picture written first among the boxes it lies behind; and one beside a label -->
@@ -728,7 +728,9 @@ __SHEETS__
   <!-- a window that takes files: its drop zone is laid across it last, holding an outline and a
        ring with a glow inside, all empty; and the same structure standing alone -->
   <div class="window"><div id="dzList"><div>an entry</div></div
-    ><div id="dropZone"><div></div><div id="dzRing"><div></div></div></div></div>
+    ><div id="dropZone" class="absolute inset-0 z-10"><div></div><div id="dzRing"><div></div></div></div></div>
+  <div class="window"><div><div>an entry</div></div
+    ><div id="dzPlain"><div></div><div><div></div></div></div></div>
   <div><div id="dzAlone"><div></div><div><div></div></div></div></div>
   <!-- a mount point on the page: a body-level box holding one empty box; the same box deeper in
        the page; and a body-level box holding words -->
@@ -1389,7 +1391,9 @@ checks.push({name: 'NOTE :empty vs whitespace-only element', ok: true,
   document.body.appendChild(fr);
   const d = fr.contentDocument;
   d.open();
-  d.write('<!doctype html><html><head></head><body>'
+  // `stylus-iframe` is what the content script writes on <html> in every frame (exposeIframes,
+  // which the fork ships on); the rule reads it so that a top-level <body> is never an anchor.
+  d.write('<!doctype html><html stylus-iframe="https://page.example"><head></head><body>'
     + '<div id="pdPlayer"><div id="pdMovie"><div id="pdBox"><video id="pdVideo"></video>'
     +   '</div></div></div>'
     + '<div id="pdChrome"><pd-host><pd-inner>'
@@ -1412,6 +1416,10 @@ checks.push({name: 'NOTE :empty vs whitespace-only element', ok: true,
     gp('pdBar').backgroundColor, gp('pdBar').backgroundColor === BLACK);
   t('a box holding words keeps its ground, so a cue sits on black and not on the film',
     gp('pdInner').backgroundColor, gp('pdInner').backgroundColor === BLACK);
+  d.documentElement.removeAttribute('stylus-iframe');
+  t('...and without the frame attribute the same document is left alone (a top-level page)',
+    gp('pdChrome').backgroundColor, gp('pdChrome').backgroundColor === BLACK);
+  d.documentElement.setAttribute('stylus-iframe', 'https://page.example');
 }
 t('the same shape on a PAGE is untouched: this body has prose in it, so it is not a player doc',
   g('notPlayerChrome').backgroundColor + ' / ' + g('npcInner').backgroundColor,
@@ -1572,6 +1580,10 @@ t('...while the content before it keeps its ground', g('dzList').backgroundColor
   g('dzList').backgroundColor === BLACK);
 t('...and the same structure standing alone keeps its ground', g('dzAlone').backgroundColor,
   g('dzAlone').backgroundColor === BLACK);
+// The key is what keeps the rule cheap (RESTYLE COST in the generator): a frame that does not
+// say `inset-0` in its class is not reached, and that is the stated limit.
+t('...and one that does not name itself `inset-0` is not reached (the stated limit)',
+  g('dzPlain').backgroundColor, g('dzPlain').backgroundColor === BLACK);
 // --- the twenty-second layer: a mount point on the page --------------------
 t('a body-level box whose whole content is an empty box is transparent',
   g('mountHost').backgroundColor, g('mountHost').backgroundColor === CLEAR);

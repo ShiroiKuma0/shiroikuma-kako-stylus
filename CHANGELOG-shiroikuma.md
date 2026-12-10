@@ -6,6 +6,29 @@ changes and `### Upstream Stylus v<X.Y.Z>` for the notes of the upstream
 changelog file of its own — its notes live only on GitHub Releases. Sections older than 2.4.10.118
 keep the heading they were written with, the upstream notes folded into each.
 
+## 2.4.10.123 — 2026-12-10
+
+### 白い熊 Stylus
+
+- **Large pages no longer crawl.** On a big page — a video site's watch page with a long list of
+  thumbnails — every element the page added cost 170 to 590 ms of style recalculation with the
+  library on, against 1 ms without it, so scrolling, hovering a thumbnail and the player itself
+  stuttered. The cause was a handful of rules in “ui: overlays” whose `:has()` tests looked
+  further than one step from a plain box, which makes the browser restyle most of the page for
+  each change. Those rules now look one step only, or carry a test that ordinary boxes fail.
+  The same page now costs about 4 ms per added element, about 21 ms for a picture or a film.
+- What changed in what the rules reach, as the price of that:
+  - A strip of controls laid over a picture is still left unpainted when the picture stands
+    beside it or before it; a strip written *before* a box that holds the picture deeper inside
+    is no longer reached.
+  - The gap between two groups of controls in a toolbar, and the drop-zone frame of a window
+    that takes files, are recognised by their utility class (`inset-…`, `flex-1`, `grow`).
+  - The chrome an embedded player's own document lays over its film is recognised through the
+    frame attribute `stylus-iframe`. For that, the option “Expose iframes” is now on by default.
+- A new timing test, `tools/time-default-styles.py`, measures what one added element costs on a
+  synthetic page of several thousand elements. The previous library fails it.
+- The behavioural fixture now runs 288 checks.
+
 ## 2.4.10.121 — 2026-12-08
 
 ### 白い熊 Stylus

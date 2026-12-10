@@ -24,6 +24,54 @@ nothing, worth (1,0,0) — and the layers are kept apart deliberately:
 
 Typography is left at upstream weights: nothing competes with it, and lifting it would mean
 lifting the icon carve-outs in step for no gain.
+
+### RESTYLE COST — what a `:has()` may look at
+
+Measured in Gecko 162 on a video site's watch page (13 700 elements, 426 children of <body>):
+with the library as it stood through 2.4.10.121, nearly every element a script inserted ANYWHERE
+cost 170-590 ms of style recalculation, against 1 ms with no sheets — a page that scrolls in
+thumbnails or updates its player crawled.  All of it came from `:has()` in `ui: overlays`, and
+the law behind it is in Gecko's own source (servo/ports/geckolib/glue.rs,
+`relative_selector_invalidated_at`; servo/components/selectors/matching.rs):
+
+  * An inserted or removed element that the ARGUMENT of a `:has()` could match makes every
+    element that could be its ANCHOR a candidate.  How far the argument looks decides who that
+    is.  `:has(> x)` — the parent, one element.  `:has(+ x)`, `:has(~ x)` — the earlier siblings.
+    Anything further — `:has(x)`, `:not(:has(x))`, `:has(> * > x)`, `:has(~ * x)`, `:has(+ * >
+    x)`, a list of fixed depths too — EVERY ancestor, or every earlier sibling of every ancestor.
+  * A candidate is an anchor when the REST of the selector matches it, with every `:has()`
+    taken as true.  So only real tests keep one out: the type, a class, an attribute, and the
+    compounds to the LEFT of it (`button + div:has(...)` is tested for the button).  Another
+    `:has()` in the compound, a `:nth-child()`, a `:where(:not(:has(...)))` do not.
+  * For a `:has()` on the SUBJECT, each anchor is restyled — and so is every LATER SIBLING of it,
+    with its whole subtree.  (The engine does that for `:nth-child(... of S)`, and tests for any
+    sibling combinator ever matched under the parent, which is every parent on every page.)  The
+    later siblings of all the ancestors of an element are, together, most of the page.
+  * A `:has()` on a NON-subject compound restyles only what the rest of the selector reaches
+    from the anchor, one element at a time.
+
+So, for a subject that is `*` or a bare `div`:
+
+  1. `:has()` on the SUBJECT looks one step only: `> x`, `+ x`, `~ x`.
+  2. A deeper look goes on a NON-subject compound (`A:has(x) ~ S`, `A:has(x) > S`).
+  3. Where a deeper look on the subject cannot be avoided, the selector carries a real test that
+     the ancestors of an ordinary insertion fail: a class key on the subject (the drop zone's
+     frame, the toolbar gap), an attribute of the document (the player's own document), or a
+     typed compound to the left of it.
+  4. A typed subject that ancestors rarely are — `a`, `span`, `aside`, `[role=dialog]` — may look
+     as deep as it needs.
+
+What is left after that is the one-step case at a box with hundreds of later siblings — a child
+appended straight to a body-level box, or to one entry of a long list: the later siblings are
+restyled whatever the selector says, as long as it matches a `div` at all.  Only the engine can
+take that away.
+
+`tools/verify-default-styles.py` does not see any of this; `tools/time-default-styles.py` does,
+on a synthetic page, and a new layer is not done until that passes.  The per-rule scans are in
+`.scratch/perf/` (`attr.py`, with `LOO=1` for leave-one-out — rules multiply each other, so a
+rule that scores well alone proves nothing).  ⚠ Flush with `document.body.offsetWidth` when
+timing: `getComputedStyle(document.body)` does not resolve the pending restyle of a subtree, and
+a first analysis built on it measured nothing.
 """
 import json
 import os
@@ -678,20 +726,23 @@ NOT_INNER_LINK = ":not(:where(%s))" % ", ".join(
     "%s %s%s" % (IS_PROSE, l, tail) for l in LINK_ROOTS for tail in ("", " *"))
 
 
-def beside_media(sel):
+def beside_media(sel, deep_forward=True):
     """The four arms of "this box lies beside a picture", written flat.
 
     Both directions of the sibling axis, because a layer is written before the content as often as
     after it, and the media may be the sibling itself or anywhere inside it. Flat because `:has()`
     may not be nested inside `:has()` — and `:not()` takes a NON-forgiving list, so one invalid arm
     would silently drop the whole rule.
+
+    ⚠ `deep_forward=False` leaves out the second arm, "a later sibling HOLDS the picture", and a
+    subject that is not keyed on a type has to — see RESTYLE COST below: `:has(~ * media)` makes
+    every earlier sibling of every ancestor of an inserted picture an anchor.
     """
-    return ",\n".join([
-        "%s:has(~ %s)" % (sel, IS_MEDIA),
-        "%s:has(~ * %s)" % (sel, IS_MEDIA),
-        "%s ~ %s" % (IS_MEDIA, sel),
-        "*:has(%s) ~ %s" % (IS_MEDIA, sel),
-    ])
+    return ",\n".join(
+        ["%s:has(~ %s)" % (sel, IS_MEDIA)]
+        + (["%s:has(~ * %s)" % (sel, IS_MEDIA)] if deep_forward else [])
+        + ["%s ~ %s" % (IS_MEDIA, sel),
+           "*:has(%s) ~ %s" % (IS_MEDIA, sel)])
 
 
 def beside_content(sel):
@@ -840,9 +891,18 @@ CONTROL_KINDS = ":is(%s)" % ", ".join(BUTTONS + BUTTON_INPUTS)
 IS_SHELL_BOX = ":is(%s)" % ", ".join(SHELL_KINDS)
 CHROME_KINDS = ":is(%s)" % ", ".join(
     BUTTONS + BUTTON_INPUTS + ["%s:empty%s" % (IS_SHELL_BOX, NOT_VALUE_BAR)])
-CONTROL_STRIP = "*%s:not(:has(> :not(%s))):has(> %s)%s" % (
-    NEVER, CHROME_KINDS, CHROME_KINDS, NO_OWN_MEDIA)
-CONTROL_STRIP_SEL = beside_media(CONTROL_STRIP)
+#
+# ⚠ RESTYLE COST took two terms out of this rule.  "Holds no picture" was `:not(:has(media))`,
+# a look at every depth on a universal subject: one <img> inserted anywhere on a page cost 190 ms
+# through this rule alone.  The first term already says it for the children — a picture is not a
+# control and not an empty box — so what went is only "no picture INSIDE a control", and a strip
+# of picture buttons beside a picture now shows its ancestors' black instead of its own.  And the
+# arm "a later sibling HOLDS the picture" went with it, for the same reason; what is left is the
+# picture as a later sibling itself, and both backward arms.  A strip written BEFORE a box that
+# holds the picture deeper inside is no longer reached.
+CONTROL_STRIP = "*%s:not(:has(> :not(%s))):has(> %s)" % (
+    NEVER, CHROME_KINDS, CHROME_KINDS)
+CONTROL_STRIP_SEL = beside_media(CONTROL_STRIP, deep_forward=False)
 # The two halves of "this box holds no content of its own" put together, for the chrome stacked
 # over a map — see MAP_CHROME.  A box is chrome, a box is structure; a heading, a picture, a link
 # or a span is content, and a box holding one of those keeps its ground.
@@ -1324,7 +1384,16 @@ MAP_CHROME_SEL = ",\n".join([
 PLAYER_DOC_KINDS = ["div", "script", "style", "noscript", "template", "link"]
 IS_PLAYER_DOC_KIND = ":is(%s)" % ", ".join(PLAYER_DOC_KINDS)
 IS_CONTENT = ":is(%s)" % ", ".join(TEXT + LINKS + MEDIA + CONTROLS)
-PLAYER_DOC = "body%s:has(video):not(:has(> :not(%s)))" % (NEVER, IS_PLAYER_DOC_KIND)
+#
+# ⚠ RESTYLE COST: `body:has(video)` makes <body> an anchor for every <video> a page inserts, and
+# the rule's descendant arm then restyles the document — 815 ms per hover preview on a video
+# site's watch page, 1.5 s at worst.  A player's own document is a FRAME, and upstream has an
+# attribute for exactly that: `html[stylus-iframe]`, set by the content script in every frame
+# when `exposeIframes` is on, which the fork now ships on (src/js/prefs.js).  The test stands
+# BEFORE the `:has()` and in the same compound, which is what keeps a top-level <body> from
+# being an anchor at all.  Without the pref the rule matches nothing.
+IN_FRAME = ":is([stylus-iframe] > *)"
+PLAYER_DOC = "body%s%s:has(video):not(:has(> :not(%s)))" % (NEVER, IN_FRAME, IS_PLAYER_DOC_KIND)
 PLAYER_DOC_HOST = "%s > *%s:has(video)" % (PLAYER_DOC, NEVER)
 PLAYER_DOC_CHROME = "%s%s%s:has(> *):not(:has(> %s))" % (
     IS_SHELL_BOX, SURFACE, NOT_VALUE_BAR, IS_CONTENT)
@@ -1519,9 +1588,26 @@ BACKDROP_CONTENT_SEL = ",\n".join([
 # ⚠ And it is the gap only when its NEAREST neighbours on both sides are controls or hold one:
 # "between two siblings holding one" written with `~` is any box in a long column of cards and
 # forms, and the fixture lost a non-modal dialog, a seek bar and a switch's frame to it.
-TOOLBAR_GAP_SEL = "%s + div%s:not(:has(%s)):has(> :only-child):has(+ %s, + * %s)" % (
-    ":is(%s, *:has(%s))" % (CONTROL_KINDS, CONTROL_KINDS), SURFACE, CONTROL_KINDS,
-    CONTROL_KINDS, CONTROL_KINDS)
+#
+# ⚠ RESTYLE COST: "holds no control" and "the next box holds one" both looked at every depth,
+# from a bare `div` — every <button> a page inserted made each of its ancestors, and the box
+# before each, an anchor (61 ms typically, and 30-80 ms for ANY element once the other rules
+# were cheap).  The gap now holds no control as a CHILD, and the rule is three arms, by what
+# stands on either side.  A control right before the gap, or a control right after it, keeps
+# the look short and costs nothing.  The third — a box holding controls on BOTH sides, the shape
+# of both met rows — has to look two steps, `+ * > control`, and from an unkeyed `div` that alone
+# measured 30 ms per insertion; so there the gap carries a key, the class a site built from
+# utility classes gives a box laid across its row or left to take the room: `inset-…`, `flex-1`,
+# `grow`.  The box after the gap holds its control as a child; the box BEFORE it is searched at
+# every depth, that test standing on a non-subject compound.
+TOOLBAR_GAP_KEY = ':is([class*="inset-" i], [class*="flex-1" i], [class*="grow" i])'
+TOOLBAR_GAP = "div%%s%s:not(:has(> %s)):has(> :only-child)" % (SURFACE, CONTROL_KINDS)
+TOOLBAR_GAP_ARMS = [
+    "%s + %s:has(+ %s, + * > %s)" % (CONTROL_KINDS, TOOLBAR_GAP % "", CONTROL_KINDS, CONTROL_KINDS),
+    "*:has(%s) + %s:has(+ %s)" % (CONTROL_KINDS, TOOLBAR_GAP % "", CONTROL_KINDS),
+    "*:has(%s) + %s:has(+ * > %s)" % (CONTROL_KINDS, TOOLBAR_GAP % TOOLBAR_GAP_KEY, CONTROL_KINDS),
+]
+TOOLBAR_GAP_SEL = ",\n".join(TOOLBAR_GAP_ARMS)
 # ⚠ And the sheet is as often the gap's only CHILD as the gap itself.  A discussion site's wide
 # header is three boxes — the wordmark, a `flex: 1` box, the account buttons — and the middle one
 # is in flow and harmless; what it holds is the layer:
@@ -1565,7 +1651,8 @@ BACKDROP_IMG_SEL = 'img[aria-hidden="true"]%s:has(%s)' % (
 # guard, over the grey at (1,4,x).
 FRAME_CATCHER_SEL = 'iframe + :is(button, [role="button"])%s%s:empty:is(%s)' % (
     NEVER, NEVER, ', '.join('[%s*="overlay" i]' % a for a in ("id", "class")))
-TOOLBAR_GAP_INNER_SEL = "%s > div:only-child%s" % (TOOLBAR_GAP_SEL, SURFACE)
+TOOLBAR_GAP_INNER_SEL = ",\n".join("%s > div:only-child%s" % (arm, SURFACE)
+                                   for arm in TOOLBAR_GAP_ARMS)
 # ⚠ A rich-text field is a field, and its placeholder is often not inside it.  An editable box
 # (`contenteditable`, as every rich editor — ProseMirror, Lexical, Slate, a webmail's compose
 # body — is) has no `::placeholder` to style: the editor draws its own hint, and a chat app's
@@ -1667,8 +1754,16 @@ FEEDBACK_SEL = ",\n".join(["%s %s" % (CONTROL_KINDS, FEEDBACK), "%s + %s" % (CON
 # same black.  Limit: a child holding text beside an empty box cannot be told from a child
 # holding only the box, `:has()` refusing to nest — that box goes transparent too, its words
 # keeping their ink on the black behind it.
-DROP_ZONE = "div%s%s:not(:has(> :not(%s))):not(:has(> * > :not(%s))):has(> * > %s)" % (
-    SURFACE, NOT_CONTROLS, IS_SHELL_BOX, EMPTY_BOX, EMPTY_BOX)
+#
+# ⚠ RESTYLE COST: the grandchild tests look two steps down, so every ancestor `div` of every
+# inserted element was an anchor — 55 ms typically, 143 ms in a player, for each element a page
+# appended.  Nothing one step deep says "drop zone", so the subject carries a key: the frame
+# is laid across its window, and a site built from utility classes says so in the class —
+# `inset-0`, the met case being `div.absolute.inset-0.z-10`.  Such a site is also the only place
+# the class can be read from; a drop zone positioned by a stylesheet of its own is not reached.
+DROP_ZONE_KEY = '[class*="inset-0" i]'
+DROP_ZONE = "div%s%s%s:not(:has(> :not(%s))):not(:has(> * > :not(%s))):has(> * > %s)" % (
+    DROP_ZONE_KEY, SURFACE, NOT_CONTROLS, IS_SHELL_BOX, EMPTY_BOX, EMPTY_BOX)
 DROP_ZONE_SEL = "* ~ " + DROP_ZONE
 # ⚠ The twenty-second kind of layer: a mount point on the page.  The notification host the
 # `:empty` sweep was first written for — one box pinned over the whole viewport, `position:

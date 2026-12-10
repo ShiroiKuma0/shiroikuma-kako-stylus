@@ -33,7 +33,9 @@ const defaults = {
   // shiroikuma fork: the boss key held down for one host at a time — the popup's one-click
   // "not on this site". A newline-separated host list; see `@/js/fork-site-off`.
   [pDisableSites]: '',
-  [pExposeIframes]: false,         // Add 'stylus-iframe' attribute to HTML element in all iframes
+  /* shiroikuma fork: on. The preinstalled library reads the attribute to tell a player's own
+     document (a frame) from a page, so that test costs a top-level page nothing. */
+  [pExposeIframes]: true,          // Add 'stylus-iframe' attribute to HTML element in all iframes
   [pExposeIframes + '.sites']: '',
   [pExposeIframes + '.sitesOnly']: false,
   'exposeStyleName': false,       // Add style name to the style for better devtools experience
