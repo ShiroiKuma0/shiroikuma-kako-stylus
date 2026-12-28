@@ -6,6 +6,25 @@ changes and `### Upstream Stylus v<X.Y.Z>` for the notes of the upstream
 changelog file of its own — its notes live only on GitHub Releases. Sections older than 2.4.10.118
 keep the heading they were written with, the upstream notes folded into each.
 
+## Unreleased
+
+### 白い熊 Stylus
+
+- **A social network's posts show their words again.** Every post opens with an empty link laid
+  across it, hidden from screen readers with `aria-hidden`. The library painted it black, and the
+  author, the time and the text of each post were behind it. Such a link is now left transparent.
+- A button drawn by an `inert` box and clicked through an empty link laid over it — “Follow” and
+  “Mention” on a profile — is no longer a blank grey box.
+- An ornament played over a button, such as a tapping hand, no longer covers the button's words
+  with a black rectangle, and the picture in it no longer stands on a grey square.
+- **Letters keep their feet.** In text of several lines, the black ground of a link or another
+  inline element reached up into the line above and cut off the tails of g, y and p and the whole
+  of an underscore. The library now declares its own faces — the same installed Arial / Liberation
+  Sans and DejaVu Sans Mono, nothing is downloaded — with metrics exactly one line tall, so the
+  grounds of two lines no longer overlap. The line spacing is unchanged; lines that hold a
+  superscript come out slightly tighter.
+- The behavioural fixture now runs 297 checks.
+
 ## 2.4.10.123 — 2026-12-10
 
 ### 白い熊 Stylus

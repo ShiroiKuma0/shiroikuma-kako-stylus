@@ -474,6 +474,23 @@ __SHEETS__
   <div class="tileCard" id="emptyTile"><a class="cardLink" id="emptyCardLink" href="#"></a
     ><div><img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></div
     ><div><h2>Tile title</h2></div></div>
+  <!-- a social network's post: an empty, aria-hidden link over it and no heading anywhere; a
+       button drawn by an inert box and clicked through an empty link; and a wordmark standing
+       after an inert drawer, with more beside it -->
+  <div class="tileCard"><a class="cardLink" id="postHidLink" href="/post" aria-hidden="true" tabindex="-1"></a
+    ><article id="postHidBody"><div>Post author</div><div>Post text</div></article></div>
+  <div><div class="tileCard"><div inert><button id="inertBtn">Follow</button></div
+    ><a class="cardLink" id="inertLink" href="/follow" aria-label="Follow"></a></div></div>
+  <div><div inert></div><a class="css-1qz4h9b" id="inertNot" href="/"></a><span>nav</span></div>
+  <!-- a wrapped inline box: its ground is as tall as the font, its lines one em apart -->
+  <div style="width: 6em; font-size: 15px"><span id="feet">typography going gypsy</span></div>
+  <div style="width: 6em; font-size: 16px"><b id="feetB">typography going gypsy</b></div>
+  <div style="width: 6em; font-size: 17px"><em id="feetI">typography going gypsy</em></div>
+  <div style="width: 6em; font-size: 13px"><code id="feetC">typography going gypsy</code></div>
+  <!-- a tapping hand played over a sign-up link button, and a panel written after a button -->
+  <div><a class="x-button" id="ornBtn" href="/in">Continue</a><span aria-hidden="true"
+    ><div id="ornBox"><div></div><div><img id="ornImg" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></div></div></span></div>
+  <div><button>Menu</button><div aria-hidden="true"><div id="ornNot">a menu panel</div></div></div>
   <ul><li class="tileCard" id="tileCard"
     ><a class="cardLink" id="cardLink" href="#">Bekenntnisse<card-data></card-data></a
     ><picture class="cardCover" id="cardCover"><img id="cardImg"
@@ -852,6 +869,13 @@ t('textarea stays a traced black box',
   g('ta').backgroundColor === BLACK && g('ta').color === YELLOW);
 
 // --- code -----------------------------------------------------------------
+// --- an inline ground must not reach into the line above ---
+for (const id of ['feet', 'feetB', 'feetI', 'feetC']) {
+  const e = document.getElementById(id), q = [...e.getClientRects()];
+  t('two lines of a wrapped inline box do not overlap: ' + id,
+    q.map(x => x.top + '-' + x.bottom).join(' '),
+    q.length > 1 && q.every((x, i) => !i || x.top >= q[i - 1].bottom - 0.05));
+}
 t('code is monospace', g('code').fontFamily, /Mono|monospace|Consolas/.test(g('code').fontFamily));
 t('code is grey not yellow', g('code').color, g('code').color === 'rgb(224, 224, 224)');
 t('span inside code inherits grey', g('code-span').color, g('code-span').color === 'rgb(224, 224, 224)');
@@ -983,6 +1007,18 @@ t('the whole-card click target is left transparent (painted it boards up the til
 
 t('an EMPTY click target beside a heading is left transparent too (no wordmark, so no grey)',
   g('emptyCardLink').backgroundColor, g('emptyCardLink').backgroundColor === 'rgba(0, 0, 0, 0)');
+t('an empty aria-hidden link over a post is left transparent (painted it hides the words)',
+  g('postHidLink').backgroundColor, g('postHidLink').backgroundColor === 'rgba(0, 0, 0, 0)');
+t('...and so is an empty link paired with the inert box that draws its button',
+  g('inertLink').backgroundColor, g('inertLink').backgroundColor === 'rgba(0, 0, 0, 0)');
+t('...while a wordmark after an inert drawer, with more beside it, keeps its grey',
+  g('inertNot').backgroundColor, g('inertNot').backgroundColor === 'rgb(128, 128, 128)');
+t('an ornament played over a control loses its box and the grey behind its picture',
+  g('ornBox').backgroundColor + ' / ' + g('ornImg').backgroundColor,
+  g('ornBox').backgroundColor === 'rgba(0, 0, 0, 0)' && g('ornImg').backgroundColor === 'rgba(0, 0, 0, 0)');
+t('...and the control and a panel written after a button keep their grounds',
+  g('ornBtn').backgroundColor + ' / ' + g('ornNot').backgroundColor,
+  g('ornBtn').backgroundColor === 'rgb(0, 0, 0)' && g('ornNot').backgroundColor === 'rgb(0, 0, 0)');
 
 // --- ...and hovered: a hover fill is a painter, and no layer may take it -----
 t('the click target over a photo stays transparent UNDER THE MOUSE (filled, the photo is a cyan sheet)',

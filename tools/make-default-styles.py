@@ -503,8 +503,42 @@ def style(name, code, exclusions=(), domains=(), enabled=True, only_on=(), withd
 
 BG = "background-color: black"
 FG = "color: yellow"
-SANS = "font-family: Arial, Helvetica, sans-serif"
-MONO = 'font-family: "DejaVu Sans Mono", "Liberation Mono", Consolas, monospace'
+SANS = 'font-family: "sk-sans", Arial, Helvetica, sans-serif'
+MONO = 'font-family: "sk-mono", "DejaVu Sans Mono", "Liberation Mono", Consolas, monospace'
+# ⚠ A ground is as tall as the FONT, not as the line.  An inline box's background covers its
+# content area, ascent plus descent, 1.12 to 1.16em in these faces, and `line-height: 1em` sets the
+# lines 1em apart — so the black ground of a wrapped <span>, of a link or of a code token reaches
+# up into the line above and wipes the feet off its g, y, p and the whole of an underscore.  Every
+# page with a wrapped span showed it.  The ground cannot go (a page's own light one would show),
+# nor be sized (a background colour takes no size), and a looser line-height would change the
+# density of every page.  What can move is the content area: the very same installed faces,
+# declared again with an ascent and a descent that add up to 1em, so that the grounds of two lines
+# meet and never overlap.  0.79 and 0.21 because 0.21em is how deep these faces' descenders go;
+# the line gap gives `line-height: normal` its old height back, for the controls that keep it.
+# `local()` only — nothing is fetched — and it takes a face's full name, not a family or a
+# fontconfig alias, hence the lists and one block per weight and slant.  Where none of the names
+# is installed the family is simply missing and the stack goes on as it did before.
+
+
+def one_em_faces(family, faces, line_gap):
+    """@font-face blocks redeclaring installed faces with a content area exactly 1em tall."""
+    return "\n".join(
+        '@font-face {\n  font-family: "%s";\n  font-weight: %s;\n  font-style: %s;\n'
+        "  src: %s;\n  ascent-override: 79%%;\n  descent-override: 21%%;\n"
+        "  line-gap-override: %s;\n}"
+        % (family, weight, slant,
+           ", ".join('local("%s%s")' % (f, tail) for f, tails in faces for tail in [tails[i]]),
+           line_gap)
+        for i, (weight, slant) in enumerate([(400, "normal"), (700, "normal"),
+                                             (400, "italic"), (700, "italic")]))
+
+
+_TAILS = ("", " Bold", " Italic", " Bold Italic")
+FACES = "\n".join([
+    one_em_faces("sk-sans", [("Arial", _TAILS), ("Liberation Sans", _TAILS)], "15%"),
+    one_em_faces("sk-mono", [("DejaVu Sans Mono", ("", " Bold", " Oblique", " Bold Oblique")),
+                             ("Liberation Mono", _TAILS), ("Consolas", _TAILS)], "16%"),
+])
 
 # --- line-height -----------------------------------------------------------
 # `1em` on * is equivalent to unitless 1 -- every element resolves it against its own font-size.
@@ -785,10 +819,26 @@ CARD_LINK_HOVER_SEL = card_link(":is(:hover, :focus-visible)")
 # right beside the site's name in a heading loses its grey, and a dark one is then dim on black —
 # against a card that is simply gone.
 CARD_HEADINGS = ":is(h1, h2, h3, h4, h5, h6)"
+# ⚠ Two more ways an empty link says it is a click target, and both were met on one page.
+#   - `aria-hidden="true"`.  A social network opens every post with `<a aria-hidden="true"
+#     class="absolute inset-0 pointer-events-none" tabindex="-1">`, there for the middle click and
+#     the status bar.  A post holds no heading, so the test above missed it; ICONS exempts the
+#     attribute from `ui: image-ground`'s grey, so `bg all` alone was left, and it made the link an
+#     opaque black sheet over the author, the time and the words of every post — only what was
+#     positioned itself (avatar, picture, menu button) stood above it.  No content and no meaning
+#     is a layer, as the `:empty` sweep argues; a wordmark is the site's name, which a page does
+#     not hide from a reader.  No neighbour is asked for: the ground given up was black anyway.
+#   - it is the second half of a pair whose first half is `inert`.  `<div inert><button>Follow
+#     </button></div><a class="absolute inset-0" aria-label="Follow"></a>` is a button drawn by one
+#     element and clicked through another; the link took the wordmark's grey and the button was a
+#     blank grey box.  `inert` says that the thing drawn is not the thing clicked.  The two must be
+#     the whole of their parent, so that a drawer standing shut and inert before a header's
+#     wordmark does not cost the wordmark its grey.
 
 
 def empty_card_link(state=""):
-    """An empty link with a heading as a sibling or inside one — in the given state."""
+    """An empty link that is a click target: beside a heading, hidden from the accessibility
+    tree, or paired with an inert box — in the given state."""
     sel = "a%s%s%s:empty%s" % (NEVER, NEVER, state, NOT_LINK_BUTTONS)
     # never at the top of the page: there every heading of the document is "beside" the link
     top = ":not(body) > "
@@ -797,6 +847,8 @@ def empty_card_link(state=""):
         "%s%s:has(~ * %s)" % (top, sel, CARD_HEADINGS),
         "%s%s ~ %s" % (top, CARD_HEADINGS, sel),
         "%s*:has(%s) ~ %s" % (top, CARD_HEADINGS, sel),
+        '%s[aria-hidden="true"]' % sel,
+        "%s[inert]:first-child + %s:last-child" % (top, sel),
     ])
 
 
@@ -1727,6 +1779,20 @@ NOT_RIBBON = ":where(:not(%s))" % ", ".join(
 EMPTY_BOX = "%s:empty%s" % (IS_SHELL_BOX, NOT_VALUE_BAR)
 FEEDBACK = "*%s%s:not(:has(> :not(%s))):has(> %s)" % (SURFACE, NOT_CONTROLS, EMPTY_BOX, EMPTY_BOX)
 FEEDBACK_SEL = ",\n".join(["%s %s" % (CONTROL_KINDS, FEEDBACK), "%s + %s" % (CONTROL_KINDS, FEEDBACK)])
+# ⚠ The twenty-fourth kind of layer: an ornament played over a control.  A sign-up button carries
+# a tapping hand: right after the control stands `<span aria-hidden="true">`, absolute and 0px
+# high, holding a click-through box that overflows it across the button's label, and in that two
+# empty rings and the hand's PNG.  `bg all` or `bg div` made the box a black rectangle over the
+# words, and the hand itself stood on `ui: image-ground`'s grey square.  Not the feedback layer,
+# whose content is empty boxes: this one holds a picture.  The page says it is an ornament
+# (`aria-hidden`), and the next sibling of a control is where such a thing is laid.  A `span` only
+# — a menu or a tooltip panel written after its button is a `div` or a `ul` and needs its ground —
+# and what goes is the boxes in it and the picture's grey.  An icon written straight into such a
+# span keeps its grey, there being no box around it.
+ORNAMENT = ':is(%s) + span[aria-hidden="true"]%s' % (
+    ", ".join(BUTTONS + BUTTON_INPUTS + LINK_BUTTONS), NEVER)
+ORNAMENT_SEL = ",\n".join(["%s %s%s" % (ORNAMENT, IS_SHELL_BOX, NOT_MARK_OR_SAMPLE),
+                           "%s %s img" % (ORNAMENT, IS_SHELL_BOX)])
 # ⚠ The twenty-first kind of layer: a drop zone's frame.  A window that takes files draws its
 # "drop here" cue the way a control draws its press cue, one level further down: one box laid
 # across the whole window, `position: absolute; inset: 0; z-index: 10`, click-through, appended
@@ -1869,7 +1935,10 @@ NOT_FONT_HOSTS = ":not(%s)" % ", ".join(FONT_HOSTS)
 # fact about the page's stylesheet, not about its markup.  Dropping the pseudo form fixes every
 # such site at once and costs nothing anywhere, which is why there is no :not() list here.
 SANS_SERIF = (
-    rule("*%s%s%s" % (NOT_ICONS, NOT_FONT_HOSTS, NOT_TRANSCRIPTION), SANS)
+    "/* the installed faces again, with a content area one line tall: at `line-height: 1em` the\n"
+    "   ground of a wrapped inline box would otherwise cover the feet of the line above */\n"
+    + FACES + "\n"
+    + rule("*%s%s%s" % (NOT_ICONS, NOT_FONT_HOSTS, NOT_TRANSCRIPTION), SANS)
     + "\n/* Code keeps a monospace face and a colour that is not body-yellow. #sk-never is an id\n"
       "   that matches nothing; it exists purely to put these rules on the same specificity\n"
       "   ladder as the bg/fg blankets, which would otherwise repaint the code yellow. */\n"
@@ -2377,7 +2446,11 @@ styles = [
             "   takes `ui: image-ground`'s grey — unless it lies beside a heading: a catalogue\n"
             "   lays `<a href></a>` across every tile, beside the cover and the title, and each\n"
             "   tile was a grey sheet over both. A wordmark stands beside navigation, a click\n"
-            "   target beside its title. Hovered, the same cyan frame as above. */\n"
+            "   target beside its title. Hovered, the same cyan frame as above.\n"
+            "   ⚠ Or it says so itself: `aria-hidden` (a social network opens every post with\n"
+            "   such a link, and painted black it hid the author and the words of each one), or\n"
+            "   it is paired with an `inert` box, which draws the button the link is clicked\n"
+            "   for — a \"Follow\" button was a blank grey box. */\n"
           + rule(EMPTY_CARD_LINK_SEL, "background-color: transparent")
           + rule(EMPTY_CARD_LINK_HOVER_SEL,
                  "outline: 2px solid %s" % CYAN, "outline-offset: -2px")
@@ -2603,6 +2676,10 @@ styles = [
             "   bar came out as black circles. Its content is nothing one level down, the drag\n"
             "   layer's test; its scope is the control. */\n"
           + rule(FEEDBACK_SEL, "background-color: transparent")
+          + "\n/* ⚠ The twenty-fourth layer: an ornament played over a control. A tapping hand laid\n"
+            "   over a sign-up button from an `aria-hidden` span right after it: its box was a\n"
+            "   black rectangle over the button's words, the hand on a grey square. */\n"
+          + rule(ORNAMENT_SEL, "background-color: transparent")
           + "\n/* ⚠ The twenty-first layer: a drop zone's frame. A window that takes files lays\n"
             "   one box across itself, last, holding an outline and a ring at opacity 0 — boxes\n"
             "   whose children are boxes and whose grandchildren are empty. Painted by `bg div`\n"
