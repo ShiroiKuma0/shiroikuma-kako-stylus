@@ -32,7 +32,7 @@ each new upstream release.
 
 ### 📚 A reading library, preinstalled
 
-A fresh profile arrives with **28 styles already installed** — no import, no setup. Ten of them are
+A fresh profile arrives with **29 styles already installed** — no import, no setup. Ten of them are
 a matrix: black background and yellow text, each split by selector group (`all`, `html/body`, `div`,
 block containers, text elements) so that turning the yellow off for `div` **on one site** does not
 lose it everywhere. They occupy popup positions 1–9 and 0, so tuning a site is a three-key gesture:
@@ -55,8 +55,8 @@ since withdrawn is taken back rather than left behind.
 ### 🚫 One click to turn it off for one site
 
 Upstream has two scopes and nothing between them: a boss key that switches every style off
-everywhere, and exclusions that are set per style — so calling off a 28-style library on a single
-site would mean opening the popup menu 28 times. This fork adds the middle: a `⊘` beside the `+`
+everywhere, and exclusions that are set per style — so calling off a 29-style library on a single
+site would mean opening the popup menu 29 times. This fork adds the middle: a `⊘` beside the `+`
 that writes a style for the same host. One click and nothing is injected here — not on the page,
 and not in the embedded players, maps and widgets it holds; one click and it is back. Nothing on any
 other address moves.
