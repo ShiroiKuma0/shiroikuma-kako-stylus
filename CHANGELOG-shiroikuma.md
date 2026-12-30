@@ -6,6 +6,26 @@ changes and `### Upstream Stylus v<X.Y.Z>` for the notes of the upstream
 changelog file of its own — its notes live only on GitHub Releases. Sections older than 2.4.10.118
 keep the heading they were written with, the upstream notes folded into each.
 
+## 2.4.10.133 — 2026-12-30
+
+### 白い熊 Stylus
+
+- **Old Reddit gets a layout of its own**, a new style, `site: old.reddit.com`, which applies there
+  and nowhere else. The library now has 30 styles.
+  - In a list, a click on a post's title opens its thread; the picture and the site name still open
+    the article. Titles are yellow, and dim gold once the thread has been read.
+  - Lists are tight: about 39 pixels a post, the same with and without a picture, also where a
+    subreddit's own theme adds space. A thin line between posts, small pictures, one line with age,
+    author and site, and the number of comments large at the right. Share, save, hide, report and
+    crosspost appear under the mouse, and are always shown on a touch screen.
+  - The sidebar is one line above the posts: search, the two submit buttons, and join or leave.
+    Profile pages keep the whole sidebar.
+  - Comments take two thirds of the window.
+  - The vote arrows are yellow, cyan once voted, and larger on a touch screen; the submit and
+    subscribe buttons are black pills; a text post's expand button is visible again, as a “+”.
+  - The logo, the grey stand-in pictures and the whole footer are gone; a list ends two blank lines
+    below “view more”.
+
 ## 2.4.10.128 — 2026-12-30
 
 ### 白い熊 Stylus

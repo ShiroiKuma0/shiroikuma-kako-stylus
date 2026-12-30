@@ -444,6 +444,19 @@ MAGENTA = "#ff80ff"
 CODE_GREY = "#e0e0e0"
 
 
+# --- the old layout of reddit.com, see `site: old.reddit.com` -------------------------------
+# Every subject carries the guard twice, (2,x,y): above the painters and above the pills of
+# `ui: controls`.  The layout half stands aside where an add-on has rebuilt the page for a phone
+# (it says so with a class on <html>); the colour half does not.
+OLD_HTML = "html:not(.orm-m) "
+OLD_LIST = OLD_HTML + "body.listing-page:not(.comments-page) "
+OLD_BAR = OLD_HTML + "body:is(.listing-page:not(.profile-page), .comments-page) > .side"
+OLD_POST = OLD_LIST + ".thing.link"
+# the box holding the title, the details and the buttons: a wrapper inside the entry on today's
+# markup, the entry itself on the older one
+OLD_TOP = OLD_POST + " :is(.thing > .entry > .top-matter, .thing > .entry:not(:has(> .top-matter)))"
+
+
 def wrap(items, per_line=4, sep=",\n"):
     out, line = [], []
     for it in items:
@@ -3002,6 +3015,431 @@ styles = [
                        ":root:not(.theme-dark) :is(.theme-beta, .theme-rpl)" + NEVER], 1),
                  *["%s: %s" % kv for kv in sorted(SITE_TOKENS_REDDIT["themed"].items())]),
           domains=["reddit.com"]),
+    # The old layout of the same site, for 白い熊 as a wide, dense list.  Domain-limited, so nothing
+    # here can reach another page.  The class names are those of the site's own published source.
+    #
+    # ⚠ The title opens the THREAD in a list, and CSS cannot change an address: what it can do is
+    # lay the comments link over the row.  Its `::after` is stretched across the box holding the
+    # title and the details, and whatever keeps a target of its own (author, site, the buttons,
+    # the expando) is lifted above it.  So the list item and the link must stay unpositioned, or
+    # the stretched area shrinks to them; the count is put at the right by flex, never by
+    # `position: absolute`.
+    #
+    # ⚠ And with that, a title would hardly ever turn visited: its own address is the article,
+    # and the click now visits the thread.  `:visited` cannot be read from a neighbour, by design.
+    # But the stretched box belongs to the comments link, so it knows; a visited link may change a
+    # background's colour, though not its opacity.  Hence `mix-blend-mode: darken`: the box is
+    # opaque white, which darkens nothing, and turns dim gold once the thread has been read, which
+    # takes the yellow under it down to that gold and leaves black black.  Darken rather than
+    # multiply, so a title whose article was read too is not dimmed twice.  The blend needs an
+    # opaque ground inside its own stacking context, or the white would show as white: that is
+    # what `isolation` and the black on the same box are for, and they must go together.
+    style("site: old.reddit.com",
+          "/* colours: everywhere, an add-on's phone layout included */\n"
+          + rule(wrap([".thing.link a.title" + NEVER + NEVER,
+                       "a.search-title" + NEVER + NEVER], 1),
+                 "color: %s" % YELLOW)
+          + "\n"
+          + rule(wrap([".thing.link a.title%s:visited" % (NEVER + NEVER),
+                       "a.search-title%s:visited" % (NEVER + NEVER)], 1),
+                 "color: %s" % DIM_YELLOW)
+          + "\n"
+          + rule(wrap([".thing.link a.title%s:is(:hover, :focus-visible)" % (NEVER + NEVER),
+                       "a.search-title%s:is(:hover, :focus-visible)" % (NEVER + NEVER)], 1),
+                 "color: #000000")
+          + "\n/* the submit and the subscribe buttons: a gradient image under yellow ink */\n"
+          + rule(wrap([".side .morelink" + NEVER + NEVER,
+                       ".fancy-toggle-button > a.option" + NEVER + NEVER], 1),
+                 "background: #000000 none",
+                 "border: 1px solid %s" % YELLOW,
+                 "border-radius: 999px")
+          + "\n"
+          + rule(wrap([".side .morelink > a" + NEVER + NEVER,
+                       ".fancy-toggle-button > a.option" + NEVER + NEVER], 1),
+                 "color: %s" % YELLOW,
+                 "letter-spacing: normal",
+                 "text-indent: 0")
+          + "\n"
+          + rule(".side .morelink > a" + NEVER + NEVER,
+                 "background: transparent none",
+                 "border-radius: 999px",
+                 "line-height: 27px")
+          + "\n"
+          + rule(wrap([".side .morelink > a%s:is(:hover, :focus-visible)" % (NEVER + NEVER),
+                       ".fancy-toggle-button > a.option%s:is(:hover, :focus-visible)"
+                       % (NEVER + NEVER)], 1),
+                 "color: #000000",
+                 "background-color: %s" % CYAN)
+          + "\n"
+          + rule(".side .morelink > .nub" + NEVER + NEVER, "display: none")
+          + "\n/* the logo, and the grey stand-ins where a post has no picture */\n"
+          + rule(wrap(["#header-img" + NEVER + NEVER, "#header-img-a" + NEVER + NEVER,
+                       ".thing.link > .thumbnail:is(.self, .default):not(:has(> img))"
+                       + NEVER + NEVER], 1),
+                 "display: none")
+          + "\n/* the page ends with its content: the footer's empty frame, the legal lines and the\n"
+            "   pi of the debug line go, on every page of the site */\n"
+          + rule(wrap([".footer-parent" + NEVER + NEVER, "body > .debuginfo" + NEVER + NEVER,
+                       "body > .bottommenu" + NEVER + NEVER], 1),
+                 "display: none")
+          + "\n/* two blank lines under `view more`, now that nothing follows it */\n"
+          + rule(".nav-buttons" + NEVER + NEVER, "padding-bottom: 30px")
+          + "\n/* vote arrows: the glyph is cut out of a yellow ::before, cyan once voted, and the\n"
+            "   box around it stays whole, since a clipped box takes no click outside its shape */\n"
+          + rule(OLD_HTML + ".midcol > .arrow" + NEVER + NEVER,
+                 "background: transparent none",
+                 "border: 0",
+                 "border-radius: 0",
+                 "outline: 0",
+                 "width: 100%",
+                 "min-width: 15px",
+                 "height: 15px",
+                 "margin: 0",
+                 "padding: 0")
+          + "\n"
+          + rule(OLD_HTML + ".midcol > .arrow" + NEVER + NEVER + "::before",
+                 "content: \"\"",
+                 "display: block",
+                 "width: 15px",
+                 "height: calc(100% - 2px)",
+                 "margin: 0 auto",
+                 "position: relative",
+                 "top: 1px",
+                 "background: %s none" % YELLOW,
+                 "clip-path: polygon(50% 0, 100% 55%, 68% 55%, 68% 100%, "
+                 "32% 100%, 32% 55%, 0 55%)")
+          + "\n"
+          + rule(OLD_HTML + ".midcol > .arrow:is(.down, .downmod)" + NEVER + NEVER + "::before",
+                 "clip-path: polygon(50% 100%, 100% 45%, 68% 45%, 68% 0, "
+                 "32% 0, 32% 45%, 0 45%)")
+          + "\n"
+          + rule(OLD_HTML + ".midcol > .arrow:is(.upmod, .downmod, :focus-visible)"
+                 + NEVER + NEVER + "::before",
+                 "background-color: %s" % CYAN)
+          + "\n/* the sidebar as one line above the posts: search, submit, subscribe */\n"
+          + rule(OLD_BAR + NEVER + NEVER,
+                 "display: flex",
+                 "flex-wrap: wrap",
+                 "align-items: center",
+                 "gap: 6px 10px",
+                 "float: none",
+                 "position: static",
+                 "width: auto",
+                 "height: auto",
+                 "min-height: 0",
+                 "margin: 6px 5px",
+                 "padding: 0",
+                 "border: 0")
+          + "\n"
+          + rule(OLD_BAR + " > .spacer" + NEVER + NEVER + ",\n"
+                 + OLD_BAR + " .titlebox" + NEVER + NEVER + ",\n"
+                 + OLD_BAR + " .titlebox > :has(> .fancy-toggle-button)" + NEVER + NEVER,
+                 "display: contents")
+          + "\n"
+          + rule(OLD_BAR + " > :not(.spacer, #search, .sidebox.submit, .titlebox)"
+                 + NEVER + ",\n"
+                 + OLD_BAR + " > .spacer > :not(#search, .sidebox.submit, .titlebox)"
+                 + NEVER + ",\n"
+                 + OLD_BAR + " .sidebox > :not(.morelink)" + NEVER + NEVER + ",\n"
+                 + OLD_BAR + " .titlebox > "
+                 ":not(.fancy-toggle-button, :has(> .fancy-toggle-button))"
+                 + NEVER + NEVER + ",\n"
+                 + OLD_BAR + " .titlebox > * > .fancy-toggle-button ~ *" + NEVER + NEVER + ",\n"
+                 + OLD_BAR + " .titlebox > * > :has(~ .fancy-toggle-button)" + NEVER + NEVER,
+                 "display: none")
+          + "\n"
+          + rule(OLD_BAR + " #search" + NEVER + NEVER,
+                 "position: relative",
+                 "flex: 0 1 24em",
+                 "min-width: 14em",
+                 "margin: 0")
+          + "\n"
+          + rule(OLD_BAR + " #search input[type=\"text\"]" + NEVER + NEVER,
+                 "width: 100%",
+                 "margin: 0")
+          + "\n/* the options that open under the field on focus drop over the page */\n"
+          + rule(OLD_BAR + " #searchexpando" + NEVER + NEVER,
+                 "position: absolute",
+                 "top: 100%",
+                 "left: 0",
+                 "z-index: 100",
+                 "width: max-content",
+                 "max-width: 90vw",
+                 "margin: 3px 0 0",
+                 "padding: 8px",
+                 "background: #000000 none",
+                 "border: 1px solid %s" % YELLOW)
+          + "\n"
+          + rule(OLD_BAR + " .sidebox.submit" + NEVER + NEVER + ",\n"
+                 + OLD_BAR + " .fancy-toggle-button" + NEVER + NEVER,
+                 "position: static",
+                 "float: none",
+                 "flex: none",
+                 "width: auto",
+                 "height: auto",
+                 "margin: 0",
+                 "padding: 0")
+          + "\n"
+          + rule(OLD_BAR + " .sidebox .morelink" + NEVER + NEVER,
+                 "position: static",
+                 "width: auto",
+                 "height: auto",
+                 "margin: 0",
+                 "padding: 0",
+                 "font-size: 13px")
+          + "\n"
+          + rule(OLD_BAR + " .sidebox .morelink > a" + NEVER + NEVER + ",\n"
+                 + OLD_BAR + " .fancy-toggle-button > a.option" + NEVER + NEVER,
+                 "padding: 0 14px",
+                 "font-size: 13px",
+                 "font-weight: bold",
+                 "line-height: 26px",
+                 "width: auto",
+                 "height: auto")
+          + "\n"
+          + rule(OLD_BAR + " .fancy-toggle-button > a.option.active" + NEVER + NEVER,
+                 "display: block")
+          + "\n/* the column of listings some front pages open at the left keeps its room */\n"
+          + rule(OLD_HTML + "body.with-listing-chooser:not(.listing-chooser-collapsed) > .side"
+                 + NEVER + NEVER, "margin-left: 148px")
+          + "\n/* and the content takes the width the sidebar had */\n"
+          + rule(OLD_BAR + " ~ .content" + NEVER + NEVER,
+                 "margin-top: 0",
+                 "margin-right: 5px",
+                 "padding: 0")
+          + "\n"
+          + rule(OLD_HTML + "body:not(.with-listing-chooser):is(.listing-page:not(.profile-page), "
+                 ".comments-page) > .content" + NEVER + NEVER, "margin-left: 5px")
+          + "\n"
+          + rule(OLD_LIST + "> .content > .spacer:has(> .sitetable)" + NEVER + NEVER + ",\n"
+                 + OLD_LIST + ".sitetable.linklisting" + NEVER + NEVER,
+                 "margin: 0",
+                 "padding: 0")
+          + "\n"
+          + rule(OLD_HTML + ".commentarea :is(.menuarea, .panestack-title)" + NEVER + NEVER,
+                 "margin-right: 10px")
+          + "\n/* comments and the post's own text: two thirds of the window */\n"
+          + rule(OLD_HTML + ".commentarea > .sitetable" + NEVER + NEVER + ",\n"
+                 + OLD_HTML + ".comments-page .thing.link .usertext-body" + NEVER + NEVER,
+                 "max-width: max(67vw, 60em)")
+          + "\n"
+          + rule(OLD_HTML + ".comments-page .thing .usertext-body > .md" + NEVER + NEVER,
+                 "max-width: none")
+          + "\n/* The list: 39px a post, picture or none -- 18 for the title, 15 for the details, and\n"
+            "   the vote column no taller than the two. Every height is spelled out, as subreddit\n"
+            "   themes set their own on each of these boxes. */\n"
+          + rule(OLD_POST + NEVER + NEVER,
+                 "margin: 0",
+                 "padding: 2px 3px",
+                 "min-height: 0",
+                 "border: 0",
+                 "border-bottom: 1px solid #666600",
+                 "outline: 0")
+          + "\n"
+          + rule(OLD_POST + " > .midcol" + NEVER + NEVER,
+                 "margin: 0 6px 0 4px",
+                 "padding: 0",
+                 "height: auto",
+                 "min-height: 0")
+          + "\n"
+          + rule(OLD_POST + " > .midcol > .arrow" + NEVER + NEVER, "height: 11px")
+          + "\n"
+          + rule(OLD_POST + " > .midcol > .score" + NEVER + NEVER,
+                 "margin: 0",
+                 "padding: 0",
+                 "font-size: 12px",
+                 "line-height: 12px")
+          + "\n"
+          + rule(OLD_POST + " > .entry" + NEVER + NEVER,
+                 "margin: 0",
+                 "padding: 0",
+                 "min-height: 0")
+          + "\n"
+          + rule(OLD_POST + " > .thumbnail" + NEVER + NEVER + ",\n"
+                 + OLD_POST + " > .thumbnail > img" + NEVER + NEVER,
+                 "width: 48px",
+                 "height: 34px",
+                 "min-height: 0",
+                 "margin: 0",
+                 "padding: 0",
+                 "border: 0",
+                 "object-fit: cover")
+          + "\n"
+          + rule(OLD_POST + " > .thumbnail" + NEVER + NEVER, "margin: 0 8px 0 0")
+          + "\n"
+          + rule(OLD_POST + " > .rank" + NEVER + NEVER, "margin-top: 9px")
+          + "\n/* first row: flair, title, comment count; second: details, site, buttons */\n"
+          + rule(OLD_TOP + NEVER + NEVER,
+                 "display: flex",
+                 "flex-wrap: wrap",
+                 "align-items: flex-start",
+                 "gap: 0 8px",
+                 "margin: 0",
+                 "padding: 0",
+                 "position: relative",
+                 "isolation: isolate",
+                 "background: #000000 none")
+          + "\n"
+          + rule(OLD_TOP + NEVER + NEVER + "::before",
+                 "content: \"\"",
+                 "order: 3",
+                 "flex: 0 0 100%",
+                 "height: 0")
+          + "\n"
+          + rule(OLD_TOP + " > p.title" + NEVER + NEVER + ",\n"
+                 + OLD_TOP + " > ul.buttons" + NEVER + NEVER,
+                 "display: contents")
+          + "\n"
+          + rule(OLD_TOP + " > p.title > *" + NEVER + NEVER,
+                 "order: 1",
+                 "margin: 0",
+                 "line-height: 18px")
+          + "\n"
+          + rule(OLD_TOP + " > p.title > .linkflairlabel" + NEVER + NEVER,
+                 "height: auto",
+                 "margin: 2px 0 0",
+                 "padding: 0 4px",
+                 "font-size: 11px",
+                 "line-height: 13px")
+          + "\n"
+          + rule(OLD_TOP + " > p.title > a.title" + NEVER + NEVER,
+                 "flex: 1 1 0",
+                 "min-width: 50%",
+                 "padding: 0")
+          + "\n"
+          + rule(OLD_POST + " > .entry:hover a.title" + NEVER + NEVER,
+                 "text-decoration: underline")
+          + "\n"
+          + rule(OLD_TOP + " > ul.buttons > li.first" + NEVER + NEVER,
+                 "order: 2",
+                 "position: static",
+                 "padding: 0",
+                 "margin: 0 6px 0 0",
+                 "font-size: 16px",
+                 "line-height: 18px")
+          + "\n"
+          + rule(OLD_TOP + " > ul.buttons > li.first > a" + NEVER + NEVER + ",\n"
+                 + OLD_TOP + " > ul.buttons > li.first > a%s:is(:hover, :focus-visible)"
+                 % (NEVER + NEVER),
+                 "position: static",
+                 "color: %s" % YELLOW,
+                 "background: #000000 none",
+                 "font-size: 16px")
+          + "\n"
+          + rule(OLD_TOP + " > p.tagline" + NEVER + NEVER,
+                 "order: 5",
+                 "display: block",
+                 "margin: 0",
+                 "padding: 0",
+                 "font-size: 0",
+                 "line-height: 15px")
+          + "\n/* the words between age and author are bare text; at no size they are gone */\n"
+          + rule(OLD_TOP + " > p.tagline > *" + NEVER + NEVER,
+                 "font-size: 12px",
+                 "line-height: 15px",
+                 "vertical-align: top",
+                 "margin: 0 8px 0 0")
+          + "\n"
+          + rule(OLD_TOP + " > p.tagline > :empty" + NEVER + NEVER, "margin: 0")
+          + "\n"
+          + rule(OLD_TOP + " > p.title > .domain" + NEVER + NEVER,
+                 "order: 6",
+                 "margin: 0 0 0 -8px",
+                 "font-size: 12px",
+                 "line-height: 15px")
+          + "\n"
+          + rule(OLD_TOP + " > p.title > .domain > a" + NEVER + NEVER,
+                 "display: inline",
+                 "vertical-align: baseline")
+          + "\n"
+          + rule(OLD_TOP + " > ul.buttons > li:not(.first)" + NEVER + NEVER,
+                 "order: 7",
+                 "margin: 0",
+                 "padding: 0",
+                 "line-height: 15px")
+          + "\n"
+          + rule(OLD_TOP + " > ul.buttons > li:not(.first) > a" + NEVER + NEVER + ",\n"
+                 + OLD_TOP + " > ul.buttons > li:not(.first) > form > span > a" + NEVER + NEVER,
+                 "display: inline-block",
+                 "vertical-align: top",
+                 "margin: 0",
+                 "padding: 0 9px",
+                 "line-height: 15px")
+          + "\n"
+          + rule(OLD_TOP + " > ul.buttons > li:not(.first) :is(form, span)" + NEVER + NEVER,
+                 "margin: 0",
+                 "padding-top: 0",
+                 "padding-bottom: 0",
+                 "line-height: 13px")
+          + "\n"
+          + rule(OLD_TOP + " > :not(p.title, p.tagline, ul.buttons, .expando-button)"
+                 + NEVER + NEVER,
+                 "order: 9",
+                 "flex: 0 0 100%")
+          + "\n"
+          + rule(OLD_POST + " .expando" + NEVER + NEVER, "margin: 3px 0")
+          + "\n/* a click on the title opens the thread: the comments link lies over the row */\n"
+          + rule(OLD_POST + ":not(.promoted) > .entry ul.buttons > li.first > a.comments"
+                 + NEVER + NEVER + "::after",
+                 "content: \"\"",
+                 "position: absolute",
+                 "inset: 0",
+                 "z-index: 1",
+                 "background-color: #ffffff",
+                 "mix-blend-mode: darken")
+          + "\n"
+          + rule(OLD_POST + ":not(.promoted) > .entry ul.buttons > li.first > a.comments"
+                 + NEVER + NEVER + ":visited::after",
+                 "background-color: %s" % DIM_YELLOW)
+          + "\n"
+          + rule(OLD_TOP + " :is(.domain, .tagline a, .buttons > li:not(.first))"
+                 + NEVER + NEVER + ",\n"
+                 + OLD_TOP + " > :not(p.title, p.tagline, ul.buttons)" + NEVER + NEVER,
+                 "position: relative",
+                 "z-index: 2")
+          + "\n/* the expando button is an empty box whose sprite the library strips; its ::after\n"
+            "   gives the small box a larger area to hit */\n"
+          + rule(OLD_HTML + ".thing.link .expando-button" + NEVER + NEVER,
+                 "box-sizing: border-box",
+                 "width: 13px",
+                 "height: 13px",
+                 "position: relative",
+                 "background: #000000 none",
+                 "border: 1px solid %s" % YELLOW,
+                 "border-radius: 3px",
+                 "cursor: pointer",
+                 "text-align: center")
+          + "\n"
+          + rule(OLD_HTML + ".thing.link .expando-button" + NEVER + NEVER + "::before",
+                 "content: \"+\"",
+                 "display: block",
+                 "color: %s" % YELLOW,
+                 "font: bold 12px/11px Arial, sans-serif")
+          + "\n"
+          + rule(OLD_HTML + ".thing.link .expando-button" + NEVER + NEVER + "::after",
+                 "content: \"\"",
+                 "position: absolute",
+                 "inset: -3px -6px")
+          + "\n"
+          + rule(OLD_HTML + ".thing.link .expando-button.expanded" + NEVER + NEVER + "::before",
+                 "content: \"\\2212\"")
+          + "\n"
+          + rule(OLD_TOP + " > .expando-button" + NEVER + NEVER,
+                 "order: 4",
+                 "align-self: center",
+                 "float: none",
+                 "margin: 0 0 0 1px")
+          + "\n/* a finger needs larger arrows than a mouse */\n"
+          + "@media (hover: none) {\n"
+          + rule(OLD_POST + " > .midcol > .arrow" + NEVER + NEVER, "height: 16px")
+          + "}\n"
+          + "\n/* the buttons wait for the mouse, where there is one */\n"
+          + "@media (hover: hover) {\n"
+          + rule(OLD_POST + ":not(:hover, :focus-within) > .entry "
+                 "ul.buttons > li:not(.first, .stamp, :has(> .stamp))" + NEVER + NEVER,
+                 "opacity: 0")
+          + "}\n",
+          domains=["old.reddit.com"]),
     style("site: nikkansports.com",
           rule(wrap(EVERY), "font-size: 30px") + "\n" + rule("h1", "font-size: 40px"),
           domains=["nikkansports.com"]),

@@ -32,7 +32,7 @@ each new upstream release.
 
 ### 📚 A reading library, preinstalled
 
-A fresh profile arrives with **29 styles already installed** — no import, no setup. Ten of them are
+A fresh profile arrives with **30 styles already installed** — no import, no setup. Ten of them are
 a matrix: black background and yellow text, each split by selector group (`all`, `html/body`, `div`,
 block containers, text elements) so that turning the yellow off for `div` **on one site** does not
 lose it everywhere. They occupy popup positions 1–9 and 0, so tuning a site is a three-key gesture:
@@ -45,7 +45,8 @@ transparent artwork so neither dark nor light ink can vanish on a black page.
 
 Where no selector can generalise — a section texture, a transparent container that becomes a
 black band, an article column pinned by a flex basis — the fix lives in a small **per-site style**
-instead of being forced on every page.
+instead of being forced on every page. One of them is a layout rather than a repair: old Reddit
+as a dense list, where a title opens its thread and the sidebar is a single line.
 
 The library is **synced to every build**, matching by name and replacing the CSS. Which styles
 you have switched off survives an update untouched, and so does your per-site tuning: the sync
@@ -55,8 +56,8 @@ since withdrawn is taken back rather than left behind.
 ### 🚫 One click to turn it off for one site
 
 Upstream has two scopes and nothing between them: a boss key that switches every style off
-everywhere, and exclusions that are set per style — so calling off a 29-style library on a single
-site would mean opening the popup menu 29 times. This fork adds the middle: a `⊘` beside the `+`
+everywhere, and exclusions that are set per style — so calling off a 30-style library on a single
+site would mean opening the popup menu 30 times. This fork adds the middle: a `⊘` beside the `+`
 that writes a style for the same host. One click and nothing is injected here — not on the page,
 and not in the embedded players, maps and widgets it holds; one click and it is back. Nothing on any
 other address moves.
