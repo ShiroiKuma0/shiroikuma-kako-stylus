@@ -6,6 +6,17 @@ changes and `### Upstream Stylus v<X.Y.Z>` for the notes of the upstream
 changelog file of its own — its notes live only on GitHub Releases. Sections older than 2.4.10.118
 keep the heading they were written with, the upstream notes folded into each.
 
+## 2.4.10.128 — 2026-12-30
+
+### 白い熊 Stylus
+
+- **Reddit's search results are visible again.** Each result lies under one link stretched across
+  it, and the library painted that link black, so the whole results page was black. The link stands
+  alone in a heading, with nothing beside it for the earlier test to recognise; a link whose class
+  says `absolute inset-0` is now left transparent wherever it stands. Hovered, it draws the cyan
+  frame round the result.
+- The behavioural fixture now runs 301 checks.
+
 ## 2.4.10.126 — 2026-12-29
 
 ### 白い熊 Stylus

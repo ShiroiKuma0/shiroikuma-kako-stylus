@@ -471,6 +471,13 @@ __SHEETS__
       ><a href="#"><img alt="" width="19" height="19" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></a></p></div></div>
   <!-- the same click target with nothing inside it: an empty link over a tile, beside the box
        holding the cover and the box holding the title -->
+  <!-- a search result: the stretched link alone in a heading, alone in a wrapper -->
+  <div class="tileCard"><x-tracker><h2><a class="cardLink absolute inset-0" id="aloneLink" href="/r"
+    ><x-sr-only>Result title</x-sr-only></a></h2></x-tracker><div id="aloneBody">Result title</div></div>
+  <div class="tileCard"><x-tracker><h2><a class="cardLink absolute inset-0 sk-hover" id="aloneLinkHov" href="/r"
+    ><x-sr-only>Result title</x-sr-only></a></h2></x-tracker><div>Result title</div></div>
+  <div class="tileCard"><x-tracker><h2><a id="aloneNot" class="md:absolute inset-0.5" href="/r"
+    >Result title</a></h2></x-tracker><div>Result title</div></div>
   <div class="tileCard" id="emptyTile"><a class="cardLink" id="emptyCardLink" href="#"></a
     ><div><img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></div
     ><div><h2>Tile title</h2></div></div>
@@ -1011,6 +1018,15 @@ t('an empty aria-hidden link over a post is left transparent (painted it hides t
   g('postHidLink').backgroundColor, g('postHidLink').backgroundColor === 'rgba(0, 0, 0, 0)');
 t('...and so is an empty link paired with the inert box that draws its button',
   g('inertLink').backgroundColor, g('inertLink').backgroundColor === 'rgba(0, 0, 0, 0)');
+t('a stretched link alone in a heading, alone in a wrapper, is transparent',
+  g('aloneLink').backgroundColor, g('aloneLink').backgroundColor === 'rgba(0, 0, 0, 0)');
+t('...and hovered it takes no fill but the cyan frame',
+  g('aloneLinkHov').backgroundColor + ' ' + g('aloneLinkHov').outlineStyle,
+  g('aloneLinkHov').backgroundColor === 'rgba(0, 0, 0, 0)' && g('aloneLinkHov').outlineStyle === 'solid');
+t('...while the result beside it keeps its ground',
+  g('aloneBody').backgroundColor, g('aloneBody').backgroundColor === 'rgb(0, 0, 0)');
+t('...and a link alone in a heading that does not name itself stretched keeps its ground',
+  g('aloneNot').backgroundColor, g('aloneNot').backgroundColor === 'rgb(0, 0, 0)');
 t('...while a wordmark after an inert drawer, with more beside it, keeps its grey',
   g('inertNot').backgroundColor, g('inertNot').backgroundColor === 'rgb(128, 128, 128)');
 t('an ornament played over a control loses its box and the grey behind its picture',

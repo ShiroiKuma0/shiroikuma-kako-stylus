@@ -792,10 +792,23 @@ def beside_content(sel):
     ])
 
 
+# ⚠ The stretched link with no company at all.  A discussion site's search results wrap the click
+# target twice — `<tracker><h2><a class="absolute inset-0" aria-label="…"><sr-only>…</sr-only></a>
+# </h2></tracker><div>the credit row, the title, the counts</div>` — so the link is the only child
+# of its heading and the heading the only child of its wrapper: no picture and no block is a sibling
+# of the link, and every arm above walks past it.  Painted, it was a black sheet over each result,
+# and the results page was black from end to end.  Asking the ancestors for their neighbours would
+# need `:has()` at a depth, which is what RESTYLE COST forbids.  The class says it outright: the
+# utility framework's own two words for "pinned to all four edges", whole words both, so that
+# `md:absolute` or `-inset-0.5` does not pass.  No `:has()` is added.
+STRETCHED = '[class~="absolute"][class~="inset-0"]'
+
+
 def card_link(state=""):
-    """A link holding no picture of its own, beside one or among blocks — in the given state."""
-    return beside_content("a%s%s%s:not(:empty)%s%s" % (NEVER, NEVER, state, NOT_LINK_BUTTONS,
-                                                       NO_OWN_MEDIA))
+    """A link holding no picture of its own, beside one or among blocks, or naming itself
+    stretched — in the given state."""
+    sel = "a%s%s%s:not(:empty)%s%s" % (NEVER, NEVER, state, NOT_LINK_BUTTONS, NO_OWN_MEDIA)
+    return ",\n".join([beside_content(sel), sel + STRETCHED])
 
 
 CARD_LINK_SEL = card_link()
@@ -2430,6 +2443,10 @@ styles = [
             "   heading beside it is laid among the boxes of a card or of the page's chrome, and\n"
             "   there its ground is never its own to keep — transparent, it shows the ancestor's,\n"
             "   which got the same treatment it did. */\n"
+          + "\n/* ⚠ ...or in no company at all. A search results page puts the stretched link alone in\n"
+            "   a heading, alone in a wrapper, before the box holding the result: nothing is its\n"
+            "   sibling, and every result was a black sheet. Its class says what it is, `absolute\n"
+            "   inset-0`, the last arm here. */\n"
           + rule(CARD_LINK_SEL, "background-color: transparent")
           + "\n/* ...and hovered, the ink comes back with it. The fill also turns the link's text\n"
             "   black, which is right on cyan and, over the black of every ancestor, is black on\n"
