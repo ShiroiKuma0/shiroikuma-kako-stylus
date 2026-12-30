@@ -456,6 +456,11 @@ OLD_POST = OLD_LIST + ".thing.link"
 # markup, the entry itself on the older one
 OLD_TOP = OLD_POST + " :is(.thing > .entry > .top-matter, .thing > .entry:not(:has(> .top-matter)))"
 
+# the comments link, stretched over the box above, and the pictures that take room in a row
+OLD_COUNT = OLD_POST + " > .entry ul.buttons > li.first > a.comments"
+OLD_THUMB = ".thumbnail:not(:is(.self, .default):not(:has(> img)))"
+OLD_COUNT_W = 58  # px; the count's column, between the votes and the picture
+
 
 def wrap(items, per_line=4, sep=",\n"):
     out, line = [], []
@@ -3237,7 +3242,8 @@ styles = [
                  "outline: 0")
           + "\n"
           + rule(OLD_POST + " > .midcol" + NEVER + NEVER,
-                 "margin: 0 6px 0 4px",
+                 "width: 32px",
+                 "margin: 0 %dpx 0 2px" % (OLD_COUNT_W + 12),
                  "padding: 0",
                  "height: auto",
                  "min-height: 0")
@@ -3250,7 +3256,11 @@ styles = [
                  "font-size: 12px",
                  "line-height: 12px")
           + "\n"
+          # flow-root keeps the entry beside the floats, as its own `overflow: hidden` did, and
+          # lets the comment count stand outside it
           + rule(OLD_POST + " > .entry" + NEVER + NEVER,
+                 "display: flow-root",
+                 "overflow: visible",
                  "margin: 0",
                  "padding: 0",
                  "min-height: 0")
@@ -3268,7 +3278,7 @@ styles = [
           + rule(OLD_POST + " > .thumbnail" + NEVER + NEVER, "margin: 0 8px 0 0")
           + "\n"
           + rule(OLD_POST + " > .rank" + NEVER + NEVER, "margin-top: 9px")
-          + "\n/* first row: flair, title, comment count; second: details, site, buttons */\n"
+          + "\n/* first row: flair, title; second: details, site, buttons */\n"
           + rule(OLD_TOP + NEVER + NEVER,
                  "display: flex",
                  "flex-wrap: wrap",
@@ -3310,21 +3320,74 @@ styles = [
           + rule(OLD_POST + " > .entry:hover a.title" + NEVER + NEVER,
                  "text-decoration: underline")
           + "\n"
+          + "\n/* The comment count has a column between the votes and the picture. The link must stay\n"
+            "   unpositioned, or its stretched ::after shrinks to it, so negative margins of the\n"
+            "   same width as the item move it out of the box and leave the title where it was.\n"
+            "   `43 comments` is one text: the word spacing breaks it after the number, and\n"
+            "   ::first-line is the number. */\n"
           + rule(OLD_TOP + " > ul.buttons > li.first" + NEVER + NEVER,
-                 "order: 2",
+                 "order: 0",
                  "position: static",
+                 "flex: 0 0 %dpx" % OLD_COUNT_W,
+                 "width: %dpx" % OLD_COUNT_W,
+                 "height: 18px",
                  "padding: 0",
-                 "margin: 0 6px 0 0",
-                 "font-size: 16px",
+                 "margin: 0 0 0 -%dpx" % (OLD_COUNT_W + 8),
+                 "overflow: visible")
+          + "\n"
+          + rule(OLD_POST + " > " + OLD_THUMB + " ~ .entry ul.buttons > li.first"
+                 + NEVER + NEVER,
+                 "margin: 0 56px 0 -%dpx" % (OLD_COUNT_W + 8 + 56))
+          + "\n"
+          + rule(OLD_COUNT + NEVER + NEVER + ",\n"
+                 + OLD_COUNT + "%s:is(:hover, :focus-visible)" % (NEVER + NEVER),
+                 "display: block",
+                 "position: static",
+                 "box-sizing: border-box",
+                 "width: %dpx" % OLD_COUNT_W,
+                 "height: 34px",
+                 "margin: 0",
+                 "padding: 1px 0 0",
+                 "overflow: hidden",
+                 "white-space: normal",
+                 "word-spacing: %dpx" % OLD_COUNT_W,
+                 "text-align: center",
+                 "text-decoration: none",
+                 "color: #cccc00",
+                 "background: transparent none",
+                 "font-size: 10px",
+                 "font-weight: normal",
+                 "line-height: 11px")
+          + "\n"
+          + rule(OLD_COUNT + ":not(.empty)" + NEVER + NEVER + "::first-line",
+                 "color: %s" % YELLOW,
+                 "font-size: 17px",
+                 "font-weight: bold",
                  "line-height: 18px")
           + "\n"
-          + rule(OLD_TOP + " > ul.buttons > li.first > a" + NEVER + NEVER + ",\n"
-                 + OLD_TOP + " > ul.buttons > li.first > a%s:is(:hover, :focus-visible)"
-                 % (NEVER + NEVER),
-                 "position: static",
-                 "color: %s" % YELLOW,
-                 "background: #000000 none",
-                 "font-size: 16px")
+          + rule(OLD_COUNT + ":visited" + NEVER + NEVER + ",\n"
+                 + OLD_COUNT + ":visited" + NEVER + NEVER + "::first-line",
+                 "color: %s" % DIM_YELLOW)
+          + "\n/* no comments: the word alone, small, in the middle of the column */\n"
+          + rule(OLD_COUNT + ".empty" + NEVER + NEVER, "padding: 11px 0 0")
+          + "\n/* RES writes `(3 new)` into the same link: a third line, the others closer */\n"
+          + rule(OLD_POST + ".res-hasNewComments > .entry ul.buttons > li.first > a.comments"
+                 + NEVER + NEVER,
+                 "padding: 0",
+                 "line-height: 10px")
+          + "\n"
+          + rule(OLD_POST + ".res-hasNewComments > .entry ul.buttons > li.first > a.comments"
+                 ":not(.empty)" + NEVER + NEVER + "::first-line",
+                 "line-height: 16px")
+          + "\n"
+          + rule(OLD_COUNT + " > .newComments" + NEVER + NEVER,
+                 "display: block",
+                 "margin: -1px 0 0",
+                 "text-align: center",
+                 "word-spacing: normal",
+                 "color: inherit",
+                 "font-size: 8px",
+                 "line-height: 8px")
           + "\n"
           + rule(OLD_TOP + " > p.tagline" + NEVER + NEVER,
                  "order: 5",
@@ -3378,8 +3441,11 @@ styles = [
                  "flex: 0 0 100%")
           + "\n"
           + rule(OLD_POST + " .expando" + NEVER + NEVER, "margin: 3px 0")
+          + "\n/* a text post is on this site already; where subreddits mix, the details name its own */\n"
+          + rule(OLD_POST + ":is(.self, [data-domain^=\"self.\" i]) > .entry .domain"
+                 + NEVER + NEVER, "display: none")
           + "\n/* a click on the title opens the thread: the comments link lies over the row */\n"
-          + rule(OLD_POST + ":not(.promoted) > .entry ul.buttons > li.first > a.comments"
+          + rule(OLD_COUNT + ":not(.thing.promoted *)"
                  + NEVER + NEVER + "::after",
                  "content: \"\"",
                  "position: absolute",
@@ -3388,7 +3454,7 @@ styles = [
                  "background-color: #ffffff",
                  "mix-blend-mode: darken")
           + "\n"
-          + rule(OLD_POST + ":not(.promoted) > .entry ul.buttons > li.first > a.comments"
+          + rule(OLD_COUNT + ":not(.thing.promoted *)"
                  + NEVER + NEVER + ":visited::after",
                  "background-color: %s" % DIM_YELLOW)
           + "\n"
@@ -3432,6 +3498,61 @@ styles = [
           + "\n/* a finger needs larger arrows than a mouse */\n"
           + "@media (hover: none) {\n"
           + rule(OLD_POST + " > .midcol > .arrow" + NEVER + NEVER, "height: 16px")
+          + "}\n"
+          + "\n/* RES's page marker: a thin line with a small dim label, its gear kept */\n"
+          + rule(OLD_HTML + ".NERPageMarker" + NEVER + NEVER,
+                 "margin: 0",
+                 "padding: 0",
+                 "min-height: 0",
+                 "border: 0",
+                 "border-bottom: 1px solid #666600",
+                 "border-radius: 0",
+                 "background: #000000 none",
+                 "color: %s" % DIM_YELLOW,
+                 "font-size: 11px",
+                 "line-height: 16px")
+          + "\n"
+          + rule(OLD_HTML + ".NERPageMarker a" + NEVER + NEVER,
+                 "color: %s" % DIM_YELLOW,
+                 "font-size: 11px",
+                 "line-height: 16px")
+          + "\n"
+          + rule(OLD_HTML + ".NERPageMarker a%s:is(:hover, :focus-visible)" % (NEVER + NEVER),
+                 "color: #000000")
+          + "\n"
+          + rule(OLD_HTML + ".NERPageMarker .gearIcon" + NEVER + NEVER,
+                 "float: right",
+                 "margin: 0 8px 0 0",
+                 "padding: 0 4px",
+                 "border: 0",
+                 "outline: 0",
+                 "background: transparent none")
+          + "\n"
+          + rule(wrap([OLD_HTML + ".NERPageMarker .gearIcon" + NEVER + NEVER + "::before",
+                       OLD_HTML + ".NERPageMarker .gearIcon" + NEVER + NEVER + "::after"], 1),
+                 "color: %s" % DIM_YELLOW,
+                 "font-size: 12px",
+                 "line-height: 16px",
+                 "text-shadow: none")
+          + "\n"
+          + rule(OLD_HTML + ".NERPageMarker .gearIcon%s:is(:hover, :focus-visible)::after"
+                 % (NEVER + NEVER),
+                 "color: %s" % YELLOW)
+          + "\n/* the row under the mouse: one ground for the row, so every box in it is clear, but\n"
+            "   the title's box needs the same colour itself, as the darken blend stands on it */\n"
+          + rule(OLD_POST + " > :is(.rank, .midcol, .entry, .child)" + NEVER + NEVER + ",\n"
+                 + OLD_POST + " > .midcol > .score" + NEVER + NEVER + ",\n"
+                 + OLD_TOP + " :is(p, ul, li, form, span, time, em, acronym, a, .expando-button)"
+                 ":not(.expando *, :hover)" + NEVER + NEVER + ",\n"
+                 + OLD_TOP + " :is(p, ul, li, form, span, time, em, acronym):not(.expando *, a *)"
+                 + NEVER + NEVER,
+                 "background-color: transparent")
+          + "\n"
+          + "@media (hover: hover) {\n"
+          + rule(OLD_POST + ":hover" + NEVER + NEVER + ",\n"
+                 + OLD_POST + ":hover > .entry" + NEVER + NEVER + ",\n"
+                 + OLD_LIST + ".thing.link:hover > .entry > .top-matter" + NEVER + NEVER,
+                 "background-color: #2a2a00")
           + "}\n"
           + "\n/* the buttons wait for the mouse, where there is one */\n"
           + "@media (hover: hover) {\n"

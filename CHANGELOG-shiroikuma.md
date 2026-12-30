@@ -6,6 +6,18 @@ changes and `### Upstream Stylus v<X.Y.Z>` for the notes of the upstream
 changelog file of its own — its notes live only on GitHub Releases. Sections older than 2.4.10.118
 keep the heading they were written with, the upstream notes folded into each.
 
+## 2.4.10.135 — 2026-12-30
+
+### 白い熊 Stylus
+
+- **Old Reddit's lists show the number of comments at the left**, large, in a column of its own
+  between the votes and the picture, so nothing is left at the far right of a wide window.
+- Text posts no longer repeat the subreddit as “(self.…)”. The names of other sites stay, and pages
+  that mix subreddits still name each post's own.
+- The row under the mouse has a slightly lighter ground.
+- With Reddit Enhancement Suite, the “Page 2” bar of its endless scrolling is a thin line with a
+  small dim label; its gear stays. The number of new comments has a line in the comments column.
+
 ## 2.4.10.133 — 2026-12-30
 
 ### 白い熊 Stylus
