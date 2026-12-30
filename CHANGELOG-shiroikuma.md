@@ -6,6 +6,22 @@ changes and `### Upstream Stylus v<X.Y.Z>` for the notes of the upstream
 changelog file of its own — its notes live only on GitHub Releases. Sections older than 2.4.10.118
 keep the heading they were written with, the upstream notes folded into each.
 
+## 2.4.10.137 — 2026-12-30
+
+### 白い熊 Stylus
+
+- **Old Reddit's lists are as tight on a touch screen as on the PC**, about 39 pixels a post with a
+  one-line title.
+  - The number of comments stands alone, without the word, in a narrower column; a post without
+    comments shows 0. The number of new comments from Reddit Enhancement Suite is small under it.
+  - The buttons (share, save, hide, report, crosspost, and the Suite's “source” and “[l+c]”) are gone
+    from the list and stay in the opened thread. Stamps and a moderator's buttons stay in both.
+  - The flair stands in the details line, so the title has the full width.
+  - The vote arrows are as low as on the PC, with a larger invisible area for the finger.
+- Old Reddit's lists have no row numbers any more.
+- The strip at the left edge of the front page, the collapsed column of multireddits, is gone.
+- Empty brackets in place of a site name are hidden.
+
 ## 2.4.10.135 — 2026-12-30
 
 ### 白い熊 Stylus

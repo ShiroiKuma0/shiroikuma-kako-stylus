@@ -460,6 +460,8 @@ OLD_TOP = OLD_POST + " :is(.thing > .entry > .top-matter, .thing > .entry:not(:h
 OLD_COUNT = OLD_POST + " > .entry ul.buttons > li.first > a.comments"
 OLD_THUMB = ".thumbnail:not(:is(.self, .default):not(:has(> img)))"
 OLD_COUNT_W = 58  # px; the count's column, between the votes and the picture
+OLD_TOUCH_W = 32  # the same on a touch screen, where the number stands alone
+TOUCH = NEVER * 3  # over every rule for the mouse, whatever pseudo-class that one carries
 
 
 def wrap(items, per_line=4, sep=",\n"):
@@ -3207,6 +3209,13 @@ styles = [
           + "\n/* the column of listings some front pages open at the left keeps its room */\n"
           + rule(OLD_HTML + "body.with-listing-chooser:not(.listing-chooser-collapsed) > .side"
                  + NEVER + NEVER, "margin-left: 148px")
+          + "\n/* collapsed, that column is a strip of 15px with the listings cut off in it: gone, and\n"
+            "   its room with it */\n"
+          + rule(OLD_HTML + "body.with-listing-chooser.listing-chooser-collapsed .listing-chooser"
+                 + NEVER + NEVER, "display: none")
+          + "\n"
+          + rule(OLD_HTML + "body.with-listing-chooser.listing-chooser-collapsed > .content"
+                 + NEVER + NEVER, "margin-left: 5px")
           + "\n/* and the content takes the width the sidebar had */\n"
           + rule(OLD_BAR + " ~ .content" + NEVER + NEVER,
                  "margin-top: 0",
@@ -3277,7 +3286,7 @@ styles = [
           + "\n"
           + rule(OLD_POST + " > .thumbnail" + NEVER + NEVER, "margin: 0 8px 0 0")
           + "\n"
-          + rule(OLD_POST + " > .rank" + NEVER + NEVER, "margin-top: 9px")
+          + rule(OLD_HTML + ".thing.link > .rank" + NEVER + NEVER, "display: none")
           + "\n/* first row: flair, title; second: details, site, buttons */\n"
           + rule(OLD_TOP + NEVER + NEVER,
                  "display: flex",
@@ -3443,7 +3452,9 @@ styles = [
           + rule(OLD_POST + " .expando" + NEVER + NEVER, "margin: 3px 0")
           + "\n/* a text post is on this site already; where subreddits mix, the details name its own */\n"
           + rule(OLD_POST + ":is(.self, [data-domain^=\"self.\" i]) > .entry .domain"
-                 + NEVER + NEVER, "display: none")
+                 + NEVER + NEVER + ",\n"
+                 + OLD_POST + " > .entry .domain:not(:has(> a:not(:is(:empty, "
+                 ":-moz-only-whitespace))))" + NEVER + NEVER, "display: none")
           + "\n/* a click on the title opens the thread: the comments link lies over the row */\n"
           + rule(OLD_COUNT + ":not(.thing.promoted *)"
                  + NEVER + NEVER + "::after",
@@ -3495,9 +3506,79 @@ styles = [
                  "align-self: center",
                  "float: none",
                  "margin: 0 0 0 1px")
-          + "\n/* a finger needs larger arrows than a mouse */\n"
+          + "\n/* A touch screen has little width and no mouse to wait for: the number of comments\n"
+            "   alone, in a narrow column, no buttons (the thread has them), the flair among the\n"
+            "   details. The word after the number is a line of no size; the column's box is wider\n"
+            "   than the column, so that a long number stays centred on it. */\n"
           + "@media (hover: none) {\n"
-          + rule(OLD_POST + " > .midcol > .arrow" + NEVER + NEVER, "height: 16px")
+          + rule(OLD_POST + " > .midcol" + TOUCH,
+                 "margin: 0 %dpx 0 2px" % (OLD_TOUCH_W + 8))
+          + "\n"
+          + rule(OLD_TOP + " > ul.buttons > li.first" + TOUCH,
+                 "flex: 0 0 %dpx" % (OLD_TOUCH_W + 12),
+                 "width: %dpx" % (OLD_TOUCH_W + 12),
+                 "margin: 0 -8px 0 -%dpx" % (OLD_TOUCH_W + 12))
+          + "\n"
+          + rule(OLD_POST + " > " + OLD_THUMB + " ~ .entry ul.buttons > li.first" + TOUCH,
+                 "margin: 0 48px 0 -%dpx" % (OLD_TOUCH_W + 12 + 56))
+          + "\n"
+          + rule(OLD_COUNT + TOUCH,
+                 "width: %dpx" % (OLD_TOUCH_W + 12),
+                 "padding: 0",
+                 "overflow: visible clip",
+                 "word-spacing: %dpx" % (OLD_TOUCH_W + 12),
+                 "font-size: 0",
+                 "line-height: 0")
+          + "\n"
+          + rule(OLD_COUNT + ":not(.empty)" + TOUCH + "::first-line",
+                 "font-size: 15px",
+                 "line-height: 34px")
+          + "\n"
+          + rule(OLD_COUNT + ".empty" + TOUCH + "::before",
+                 "content: \"0\"",
+                 "font: bold 15px/34px Arial, sans-serif")
+          + "\n"
+          + rule(OLD_COUNT + ".empty:link" + TOUCH, "color: %s" % YELLOW)
+          + "\n/* RES's `(3 new)`: small, under the number */\n"
+          + rule(OLD_POST + ".res-hasNewComments > .entry ul.buttons > li.first > a.comments"
+                 + TOUCH, "padding: 4px 0 0")
+          + "\n"
+          + rule(OLD_POST + ".res-hasNewComments > .entry ul.buttons > li.first > a.comments"
+                 ":not(.empty)" + TOUCH + "::first-line",
+                 "line-height: 17px")
+          + "\n"
+          + rule(OLD_COUNT + " > .newComments" + TOUCH,
+                 "margin: 0",
+                 "white-space: nowrap",
+                 "line-height: 9px")
+          + "\n/* stamps and a moderator's buttons stay */\n"
+          + rule(OLD_TOP + " > ul.buttons > li:is(.share, .save-button, .report-button, "
+                 ".crosspost-button, .viewSource,\n  "
+                 ":has(> :is(.hide-button, .unhide-button, a.noCtrlF)))" + TOUCH,
+                 "display: none")
+          + "\n"
+          + rule(OLD_TOP + " > p.title > .linkflairlabel" + TOUCH,
+                 "order: 7",
+                 "margin: 0")
+          + "\n/* a post with no site name: the gap after the details is there already */\n"
+          + rule(OLD_POST + ":is(.self, [data-domain^=\"self.\" i]) > .entry .linkflairlabel"
+                 + TOUCH + NEVER, "margin: 0 0 0 -8px")
+          + "\n/* The arrows are as low as with a mouse; what a finger hits is larger, up to the\n"
+            "   middle of the score and the edges of the row. */\n"
+          + rule(OLD_POST + " > .midcol > .arrow" + TOUCH,
+                 "position: relative",
+                 "z-index: 1")
+          + "\n"
+          + rule(OLD_POST + " > .midcol > .arrow" + TOUCH + "::after",
+                 "content: \"\"",
+                 "display: block",
+                 "position: absolute",
+                 "inset: -2px -3px -6px -10px",
+                 "background: transparent none",
+                 "border: 0")
+          + "\n"
+          + rule(OLD_POST + " > .midcol > .arrow:is(.down, .downmod)" + TOUCH + "::after",
+                 "inset: -6px -3px -2px -10px")
           + "}\n"
           + "\n/* RES's page marker: a thin line with a small dim label, its gear kept */\n"
           + rule(OLD_HTML + ".NERPageMarker" + NEVER + NEVER,
